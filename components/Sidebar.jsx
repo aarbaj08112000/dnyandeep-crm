@@ -172,15 +172,15 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, user, permissions
               )}
             />
             :
-            <div className="flex items-center gap-3.5 select-none transition-all duration-300 w-full px-2">
+            <div className="flex items-center gap-3 select-none transition-all duration-300 w-full px-2">
               <div className="flex items-center justify-center w-[46px] h-[46px] rounded-[14px] bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-600 p-[1.5px] shadow-[0_0_20px_rgba(217,70,239,0.25)] shrink-0">
                 <div className="flex items-center justify-center w-full h-full bg-[#0B1120] rounded-[12.5px]">
                   <img src="/logo.png" alt="Company Logo" className="w-7 h-7 object-contain" />
                 </div>
               </div>
-              <div className="flex flex-col items-start justify-center gap-1 mt-0.5 w-[calc(100%-50px)]">
+              <div className="flex flex-col items-start justify-center gap-1 mt-0.5 w-[calc(100%-44px)]">
                 <div className="flex items-center gap-2 max-w-full">
-                  <span className="text-[20px] font-bold text-white tracking-tight leading-none truncate" title={companySettings?.company_name || 'Nexus'}>
+                  <span className="text-[15px] font-bold text-white tracking-tight leading-none truncate" title={companySettings?.company_name || 'Nexus'}>
                     {companySettings?.company_name ? companySettings.company_name.replace(/infotech/i, '').trim() : 'Nexus'}
                   </span>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400 bg-blue-900/30 border border-blue-700/50 px-1.5 py-0.5 rounded leading-none shrink-0">CRM</span>
