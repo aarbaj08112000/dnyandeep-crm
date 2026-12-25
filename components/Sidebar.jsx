@@ -26,7 +26,11 @@ import {
   CalendarDays,
   Shield,
   Search,
-  Smartphone
+  Smartphone,
+  Target,
+  BookOpen,
+  CreditCard,
+  IndianRupee
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -45,6 +49,9 @@ const navigation = [
     items: [
       { name: 'Add Enquiry', href: '/add', icon: UserPlus },
       { name: 'Enquiry List', href: '/list', icon: ListOrdered },
+      { name: 'Opportunities', href: '/opportunities', icon: Target },
+      { name: 'Courses', href: '/courses', icon: BookOpen },
+      { name: 'Payments', href: '/payments', icon: CreditCard },
       { name: 'Quotations', href: '/quotations', icon: FileText },
     ]
   },
@@ -61,6 +68,7 @@ const navigation = [
     group: 'REPORTS',
     items: [
       { name: 'Reports', href: '/reports', icon: BarChart3 },
+      { name: 'Pending Fees', href: '/reports/pending-fees', icon: IndianRupee },
     ]
   },
   {

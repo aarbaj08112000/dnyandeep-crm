@@ -115,11 +115,21 @@ export async function POST(req) {
 
         // Insert into normal email_logs so it appears in standard history
         await query(
-          'INSERT INTO email_logs (user_id, recipient_email, subject, body, sent_at, direction, enquiry_id, attachments) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?)',
-          [email.created_by, email.to, email.subject, email.body || email.text_body || '', 'sent', email.enquiry_id, email.attachments]
+          'INSERT INTO email_logs (user_id, recipient_email, subject, body, sent_at, direction, enquiry_id, opportunity_id, attachments) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, ?)',
+          [email.created_by, email.to, email.subject, email.body || email.text_body || '', 'sent', email.enquiry_id || null, email.opportunity_id || null, email.attachments]
         );
 
-        if (email.enquiry_id) {
+        if (email.opportunity_id) {
+          const existingOpp = await query('SELECT msg_sent FROM opportunities WHERE opportunity_id = ?', [email.opportunity_id]);
+          if (existingOpp.length > 0) {
+            const currentStatus = existingOpp[0].msg_sent;
+            let newStatus = 'Email';
+            if (currentStatus === 'WhatsApp' || currentStatus === 'Both') {
+              newStatus = 'Both';
+            }
+            await query('UPDATE opportunities SET msg_sent = ? WHERE opportunity_id = ?', [newStatus, email.opportunity_id]);
+          }
+        } else if (email.enquiry_id) {
           const existingEnquiry = await query('SELECT msg_sent FROM enquiries WHERE enquiry_id = ?', [email.enquiry_id]);
           if (existingEnquiry.length > 0) {
             const currentStatus = existingEnquiry[0].msg_sent;

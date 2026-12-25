@@ -25,6 +25,14 @@ export async function POST(req) {
     if (rawEnquiryId && rawEnquiryId !== 'undefined' && rawEnquiryId !== 'null') {
       parsedEnquiryId = parseInt(rawEnquiryId, 10);
     }
+    const rawOpportunityId = formData.get('opportunityId');
+    let parsedOpportunityId = null;
+    if (rawOpportunityId && rawOpportunityId !== 'undefined' && rawOpportunityId !== 'null') {
+      parsedOpportunityId = parseInt(rawOpportunityId, 10);
+    }
+    if (parsedOpportunityId) {
+      parsedEnquiryId = null;
+    }
 
     let userId = null;
     const token = req.cookies.get('token')?.value;
@@ -178,14 +186,19 @@ export async function POST(req) {
     if (scheduledAtStr) {
       const scheduledAtDate = new Date(scheduledAtStr);
 
-      // Check if there is already a pending scheduled email for this lead/address
-      if (parsedEnquiryId) {
+      // Check if there is already a pending scheduled email for this lead/opportunity/address
+      if (parsedOpportunityId) {
+        const existingPending = await query('SELECT id FROM scheduled_emails WHERE opportunity_id = ? AND status = ?', [parsedOpportunityId, 'Pending']);
+        if (existingPending.length > 0) {
+          return NextResponse.json({ error: 'A scheduled email is already pending for this opportunity. Please wait until it is sent or delete it.' }, { status: 400 });
+        }
+      } else if (parsedEnquiryId) {
         const existingPending = await query('SELECT id FROM scheduled_emails WHERE enquiry_id = ? AND status = ?', [parsedEnquiryId, 'Pending']);
         if (existingPending.length > 0) {
           return NextResponse.json({ error: 'A scheduled email is already pending for this lead. Please wait until it is sent or delete it.' }, { status: 400 });
         }
       } else if (to) {
-        const existingPending = await query('SELECT id FROM scheduled_emails WHERE `to` = ? AND status = ? AND enquiry_id IS NULL', [to, 'Pending']);
+        const existingPending = await query('SELECT id FROM scheduled_emails WHERE `to` = ? AND status = ? AND enquiry_id IS NULL AND opportunity_id IS NULL', [to, 'Pending']);
         if (existingPending.length > 0) {
           return NextResponse.json({ error: 'A scheduled email is already pending for this address. Please wait until it is sent or delete it.' }, { status: 400 });
         }
@@ -194,9 +207,10 @@ export async function POST(req) {
       // It's a scheduled email, so save it to the scheduled_emails table and don't send immediately.
       try {
         await query(
-          'INSERT INTO scheduled_emails (enquiry_id, `to`, cc, bcc, subject, body, text_body, attachments, scheduled_at, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO scheduled_emails (enquiry_id, opportunity_id, `to`, cc, bcc, subject, body, text_body, attachments, scheduled_at, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             parsedEnquiryId || null,
+            parsedOpportunityId || null,
             to,
             cc || null,
             bcc || null,
@@ -213,8 +227,8 @@ export async function POST(req) {
         await logActivity({
           req,
           action: 'Schedule Email',
-          module: parsedEnquiryId ? 'Enquiry' : 'Email',
-          recordId: parsedEnquiryId || null,
+          module: parsedOpportunityId ? 'Opportunity' : parsedEnquiryId ? 'Enquiry' : 'Email',
+          recordId: parsedOpportunityId || parsedEnquiryId || null,
           description: `Scheduled email to ${to} for ${scheduledAtDate.toLocaleString()}`
         });
 
@@ -238,19 +252,29 @@ export async function POST(req) {
     await logActivity({
       req,
       action: 'Send Email',
-      module: parsedEnquiryId ? 'Enquiry' : 'Email',
-      recordId: parsedEnquiryId || null,
+      module: parsedOpportunityId ? 'Opportunity' : parsedEnquiryId ? 'Enquiry' : 'Email',
+      recordId: parsedOpportunityId || parsedEnquiryId || null,
       description: `Sent email to ${to} with subject "${subject}"`
     });
 
     if (userId) {
       try {
         await query(
-          'INSERT INTO email_logs (user_id, recipient_email, subject, body, sent_at, direction, enquiry_id, attachments) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?)',
-          [userId, to, subject, html || text || '', 'sent', parsedEnquiryId, attachmentsJson]
+          'INSERT INTO email_logs (user_id, recipient_email, subject, body, sent_at, direction, enquiry_id, opportunity_id, attachments) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, ?)',
+          [userId, to, subject, html || text || '', 'sent', parsedEnquiryId, parsedOpportunityId, attachmentsJson]
         );
 
-        if (parsedEnquiryId) {
+        if (parsedOpportunityId) {
+          const existingOpp = await query('SELECT msg_sent FROM opportunities WHERE opportunity_id = ?', [parsedOpportunityId]);
+          if (existingOpp.length > 0) {
+            const currentStatus = existingOpp[0].msg_sent;
+            let newStatus = 'Email';
+            if (currentStatus === 'WhatsApp' || currentStatus === 'Both') {
+              newStatus = 'Both';
+            }
+            await query('UPDATE opportunities SET msg_sent = ? WHERE opportunity_id = ?', [newStatus, parsedOpportunityId]);
+          }
+        } else if (parsedEnquiryId) {
           const existingEnquiry = await query('SELECT msg_sent FROM enquiries WHERE enquiry_id = ?', [parsedEnquiryId]);
           if (existingEnquiry.length > 0) {
             const currentStatus = existingEnquiry[0].msg_sent;

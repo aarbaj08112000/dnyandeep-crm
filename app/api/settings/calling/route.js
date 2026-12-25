@@ -15,7 +15,9 @@ export async function GET() {
       'mobile_bridge_url',
       'virtual_calling_enabled',
       'daily_report_enabled',
-      'daily_report_time'
+      'daily_report_time',
+      'installment_reminder_enabled',
+      'installment_reminder_days'
     ];
 
     const [rows] = await pool.query(
@@ -40,7 +42,9 @@ export async function GET() {
       mobile_bridge_url: config.mobile_bridge_url || '',
       virtual_calling_enabled: config.virtual_calling_enabled || 'No',
       daily_report_enabled: config.daily_report_enabled || 'Yes',
-      daily_report_time: config.daily_report_time || '20:00'
+      daily_report_time: config.daily_report_time || '20:00',
+      installment_reminder_enabled: config.installment_reminder_enabled || 'Yes',
+      installment_reminder_days: config.installment_reminder_days || '4'
     };
 
     return NextResponse.json(finalConfig);
@@ -53,12 +57,17 @@ export async function GET() {
 export async function PUT(request) {
   try {
     const body = await request.json();
+    const parsedDays = parseInt(body.installment_reminder_days, 10);
+    const reminderDays = String(!Number.isNaN(parsedDays) && parsedDays >= 1 && parsedDays <= 60 ? parsedDays : 4);
+
     const updates = {
       mobile_bridge_enabled: body.mobile_bridge_enabled === 'No' ? 'No' : 'Yes',
       mobile_bridge_url: (body.mobile_bridge_url || '').trim().replace(/\/+$/, ''),
       virtual_calling_enabled: body.virtual_calling_enabled === 'No' ? 'No' : 'Yes',
       daily_report_enabled: body.daily_report_enabled === 'No' ? 'No' : 'Yes',
-      daily_report_time: /^\d{2}:\d{2}$/.test(body.daily_report_time || '') ? body.daily_report_time : '20:00'
+      daily_report_time: /^\d{2}:\d{2}$/.test(body.daily_report_time || '') ? body.daily_report_time : '20:00',
+      installment_reminder_enabled: body.installment_reminder_enabled === 'No' ? 'No' : 'Yes',
+      installment_reminder_days: reminderDays
     };
 
     for (const [name, value] of Object.entries(updates)) {

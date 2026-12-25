@@ -27,12 +27,15 @@ export default function ActivitiesTab({ lead }) {
     setViewerOpen(true);
   };
 
+  const apiBase = lead?.isOpportunity
+    ? `/api/opportunities/${lead.id}`
+    : `/api/enquiries/${lead?.id}`;
+
   const fetchActivities = async () => {
     if (!lead?.id) return;
     setLoading(true);
     try {
-      // lead.id here corresponds to the enquiry_id
-      const res = await fetch(`/api/enquiries/${lead.id}/activities`);
+      const res = await fetch(`${apiBase}/activities`);
       if (res.ok) {
         const data = await res.json();
         setActivities(data || []);
@@ -47,7 +50,7 @@ export default function ActivitiesTab({ lead }) {
   const fetchPlannedActivities = async () => {
     if (!lead?.id) return;
     try {
-      const res = await fetch(`/api/enquiries/${lead.id}/planned-activities`);
+      const res = await fetch(`${apiBase}/planned-activities`);
       if (res.ok) {
         const data = await res.json();
         setPlannedActivities(data || []);
@@ -84,7 +87,7 @@ export default function ActivitiesTab({ lead }) {
 
       data.files.forEach(f => formData.append('files', f));
 
-      await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
+      await fetch(`${apiBase}/planned-activities/${activityId}`, {
         method: 'PUT',
         body: formData
       });
@@ -112,11 +115,11 @@ export default function ActivitiesTab({ lead }) {
     setActionLoading(true);
     try {
       if (action === 'delete') {
-        await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
+        await fetch(`${apiBase}/planned-activities/${activityId}`, {
           method: 'DELETE'
         });
       } else {
-        await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
+        await fetch(`${apiBase}/planned-activities/${activityId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action })

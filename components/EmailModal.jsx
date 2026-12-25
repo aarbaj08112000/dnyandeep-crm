@@ -58,9 +58,13 @@ export default function EmailModal({ enquiry, onClose, initialSubject, initialBo
   }, []);
 
   useEffect(() => {
-    const eId = enquiry?.enquiry_id || enquiry?.id;
-    if (eId) {
-      fetch(`/api/enquiries/${eId}/scheduled-emails`)
+    const isOpp = Boolean(enquiry?.isOpportunity || enquiry?.opportunity_id);
+    const recordId = isOpp ? (enquiry?.opportunity_id || enquiry?.id) : (enquiry?.enquiry_id || enquiry?.id);
+    if (recordId) {
+      const url = isOpp
+        ? `/api/opportunities/${recordId}/scheduled-emails`
+        : `/api/enquiries/${recordId}/scheduled-emails`;
+      fetch(url)
         .then(res => res.json())
         .then(data => {
           if (Array.isArray(data)) {
@@ -196,9 +200,10 @@ export default function EmailModal({ enquiry, onClose, initialSubject, initialBo
       formData.append('html', styledMessage);
       // Optional: a simple text fallback
       formData.append('text', message.replace(/<[^>]+>/g, ''));
-      const eId = enquiry?.enquiry_id || enquiry?.id;
-      if (eId) {
-        formData.append('enquiryId', eId);
+      const isOpp = Boolean(enquiry?.isOpportunity || enquiry?.opportunity_id);
+      const recordId = isOpp ? (enquiry?.opportunity_id || enquiry?.id) : (enquiry?.enquiry_id || enquiry?.id);
+      if (recordId) {
+        formData.append(isOpp ? 'opportunityId' : 'enquiryId', recordId);
       }
       if (sendType === 'Schedule' && scheduledAt) {
         const utcDate = new Date(scheduledAt).toISOString();

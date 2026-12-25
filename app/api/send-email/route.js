@@ -20,7 +20,16 @@ export async function POST(req) {
     const html = formData.get('html');
     const attachments = formData.getAll('attachments');
     const templateAttachmentsStr = formData.get('templateAttachments');
-    const enquiryId = formData.get('enquiryId');
+    const rawEnquiryId = formData.get('enquiryId');
+    const rawOpportunityId = formData.get('opportunityId');
+    const targetOpportunityId =
+      rawOpportunityId && rawOpportunityId !== 'undefined' && rawOpportunityId !== 'null'
+        ? parseInt(rawOpportunityId, 10)
+        : null;
+    const targetEnquiryId =
+      !targetOpportunityId && rawEnquiryId && rawEnquiryId !== 'undefined' && rawEnquiryId !== 'null'
+        ? parseInt(rawEnquiryId, 10)
+        : null;
 
     let userId = null;
     const token = req.cookies.get('token')?.value;
@@ -164,27 +173,37 @@ export async function POST(req) {
     await logActivity({
       req,
       action: 'Send Email',
-      module: enquiryId ? 'Enquiry' : 'Email',
-      recordId: enquiryId || null,
+      module: targetOpportunityId ? 'Opportunity' : targetEnquiryId ? 'Enquiry' : 'Email',
+      recordId: targetOpportunityId || targetEnquiryId || null,
       description: `Sent email to ${to} with subject "${subject}"`
     });
 
     if (userId) {
       try {
         await query(
-          'INSERT INTO email_logs (user_id, recipient_email, subject, body, sent_at, direction, enquiry_id, attachments) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?)',
-          [userId, to, subject, html || text || '', 'sent', enquiryId || null, attachmentsJson]
+          'INSERT INTO email_logs (user_id, recipient_email, subject, body, sent_at, direction, enquiry_id, opportunity_id, attachments) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, ?)',
+          [userId, to, subject, html || text || '', 'sent', targetEnquiryId, targetOpportunityId, attachmentsJson]
         );
-        
-        if (enquiryId) {
-          const existingEnquiry = await query('SELECT msg_sent FROM enquiries WHERE enquiry_id = ?', [enquiryId]);
+
+        if (targetOpportunityId) {
+          const existingOpp = await query('SELECT msg_sent FROM opportunities WHERE opportunity_id = ?', [targetOpportunityId]);
+          if (existingOpp.length > 0) {
+            const currentStatus = existingOpp[0].msg_sent;
+            let newStatus = 'Email';
+            if (currentStatus === 'WhatsApp' || currentStatus === 'Both') {
+              newStatus = 'Both';
+            }
+            await query('UPDATE opportunities SET msg_sent = ? WHERE opportunity_id = ?', [newStatus, targetOpportunityId]);
+          }
+        } else if (targetEnquiryId) {
+          const existingEnquiry = await query('SELECT msg_sent FROM enquiries WHERE enquiry_id = ?', [targetEnquiryId]);
           if (existingEnquiry.length > 0) {
             const currentStatus = existingEnquiry[0].msg_sent;
             let newStatus = 'Email';
             if (currentStatus === 'WhatsApp' || currentStatus === 'Both') {
               newStatus = 'Both';
             }
-            await query('UPDATE enquiries SET msg_sent = ? WHERE enquiry_id = ?', [newStatus, enquiryId]);
+            await query('UPDATE enquiries SET msg_sent = ? WHERE enquiry_id = ?', [newStatus, targetEnquiryId]);
           }
         }
       } catch (dbErr) {

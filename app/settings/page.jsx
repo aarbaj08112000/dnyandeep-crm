@@ -18,7 +18,9 @@ export default function SettingsPage() {
     mobile_bridge_enabled: 'No',
     mobile_bridge_url: 'http://192.168.1.46:4000',
     virtual_calling_enabled: 'No',
-    daily_report_enabled: 'Yes'
+    daily_report_enabled: 'Yes',
+    installment_reminder_enabled: 'Yes',
+    installment_reminder_days: '4'
   });
 
   useEffect(() => {
@@ -30,7 +32,9 @@ export default function SettingsPage() {
             mobile_bridge_enabled: d.mobile_bridge_enabled || 'No',
             mobile_bridge_url: d.mobile_bridge_url || `http://${window.location.hostname}:4000`,
             virtual_calling_enabled: d.virtual_calling_enabled || 'No',
-            daily_report_enabled: d.daily_report_enabled || 'Yes'
+            daily_report_enabled: d.daily_report_enabled || 'Yes',
+            installment_reminder_enabled: d.installment_reminder_enabled || 'Yes',
+            installment_reminder_days: d.installment_reminder_days || '4'
           });
         }
       })
@@ -261,6 +265,43 @@ export default function SettingsPage() {
                       }`}
                     />
                   </button>
+                </div>
+
+                {/* Installment Reminder Email Settings */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
+                  <div>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">Installment Due Reminder Email</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Send separate email with upcoming fee installments for Daily Report users</p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Next Days:</label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="60"
+                        value={callingForm.installment_reminder_days}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        onChange={(e) => setCallingForm(prev => ({ ...prev, installment_reminder_days: e.target.value }))}
+                        className="w-16 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={callingForm.installment_reminder_enabled === 'Yes'}
+                      onClick={() => setCallingForm(prev => ({ ...prev, installment_reminder_enabled: prev.installment_reminder_enabled === 'Yes' ? 'No' : 'Yes' }))}
+                      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                        callingForm.installment_reminder_enabled === 'Yes' ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md transition duration-200 ${
+                          callingForm.installment_reminder_enabled === 'Yes' ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

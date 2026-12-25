@@ -7,7 +7,7 @@ import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import SidePanelHeader from './SidePanelHeader';
 
-export default function AssignModal({ enquiry, onClose, onAssigned }) {
+export default function AssignModal({ enquiry, onClose, onAssigned, apiEndpoint }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedUser, setSelectedUser] = useState(enquiry.assigned_to || '');
@@ -32,7 +32,8 @@ export default function AssignModal({ enquiry, onClose, onAssigned }) {
     setLoading(true);
     showLoader(true);
     try {
-      const response = await fetch(`/api/enquiries/${enquiry.enquiry_id}`, {
+      const endpoint = apiEndpoint || `/api/enquiries/${enquiry.enquiry_id}`;
+      const response = await fetch(endpoint, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ assigned_to: selectedUser || null }),

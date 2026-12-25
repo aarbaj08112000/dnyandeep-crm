@@ -7,7 +7,7 @@ import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import SidePanelHeader from './SidePanelHeader';
 
-export default function StatusModal({ enquiry, onClose, onUpdated }) {
+export default function StatusModal({ enquiry, onClose, onUpdated, apiEndpoint }) {
   const [loading, setLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState(enquiry.msg_sent || 'No');
   const { showToast, showLoader } = useApp();
@@ -16,7 +16,8 @@ export default function StatusModal({ enquiry, onClose, onUpdated }) {
     setLoading(true);
     showLoader(true);
     try {
-      const response = await fetch(`/api/enquiries/${enquiry.enquiry_id}`, {
+      const endpoint = apiEndpoint || `/api/enquiries/${enquiry.enquiry_id}`;
+      const response = await fetch(endpoint, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

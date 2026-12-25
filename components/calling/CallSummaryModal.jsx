@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { X, FileText, Save, Loader2 } from 'lucide-react';
+import { X, FileText, Save, Loader2, UserPlus } from 'lucide-react';
 import { useCalling } from '@/context/CallingContext';
 import { useApp } from '@/context/AppContext';
+import AddEnquiryDrawer from '@/components/AddEnquiryDrawer';
 
 export default function CallSummaryModal() {
   const pathname = usePathname();
@@ -12,18 +13,33 @@ export default function CallSummaryModal() {
   const { summaryModalData, setSummaryModalData } = useCalling();
 
   const [callSummary, setCallSummary] = useState('');
+  const [addUnknownEnquiry, setAddUnknownEnquiry] = useState(false);
+  const [enquiryDrawerData, setEnquiryDrawerData] = useState(null);
   const [saving, setSaving] = useState(false);
   const lastLogKeyRef = useRef('');
 
   useEffect(() => {
     if (summaryModalData && summaryModalData.loadingLog) {
       setCallSummary('');
+      setAddUnknownEnquiry(false);
     }
   }, [summaryModalData?.loadingLog]);
 
-  if (!summaryModalData || pathname !== '/list') return null;
+  const showSummary = Boolean(summaryModalData && pathname === '/list');
+  if (!showSummary && !enquiryDrawerData) return null;
+
+  const openEnquiryIfToggled = (summaryText = '') => {
+    if (addUnknownEnquiry && summaryModalData) {
+      setEnquiryDrawerData({
+        logId: summaryModalData.logId || null,
+        toNumber: summaryModalData.toNumber || '',
+        callSummary: summaryText || '',
+      });
+    }
+  };
 
   const handleClose = () => {
+    openEnquiryIfToggled(callSummary);
     setSummaryModalData(null);
   };
 
@@ -47,6 +63,7 @@ export default function CallSummaryModal() {
         if (!data.skipped) {
           showToast('Call summary saved to Call Logs', 'success');
         }
+        openEnquiryIfToggled(callSummary);
         setSummaryModalData(null);
       } else {
         showToast(data.error || 'Failed to save call summary', 'error');
@@ -59,7 +76,9 @@ export default function CallSummaryModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <>
+      {showSummary && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
       <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
           <div className="flex items-center gap-2">
@@ -102,6 +121,36 @@ export default function CallSummaryModal() {
             />
           </div>
 
+          {/* Toggle for Unknown Number Enquiry Capture */}
+          <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-2.5">
+              <UserPlus className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <div>
+                <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Add Enquiry for Unknown Number
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Open enquiry form after saving or closing summary
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={addUnknownEnquiry}
+              onClick={() => setAddUnknownEnquiry((prev) => !prev)}
+              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                addUnknownEnquiry ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-600'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                  addUnknownEnquiry ? 'translate-x-4' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
@@ -122,6 +171,17 @@ export default function CallSummaryModal() {
         </form>
       </div>
     </div>
+      )}
+
+      <AddEnquiryDrawer
+        isOpen={!!enquiryDrawerData}
+        onClose={() => setEnquiryDrawerData(null)}
+        initialMobile={enquiryDrawerData?.toNumber || ''}
+        initialComment={enquiryDrawerData?.callSummary || ''}
+        callLogId={enquiryDrawerData?.logId || null}
+        onSuccess={() => setEnquiryDrawerData(null)}
+      />
+    </>
   );
 }
 

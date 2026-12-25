@@ -130,12 +130,16 @@ export default function AddActivityDrawer({ isOpen, onClose, lead, onSaved, edit
     }
   };
 
+  const apiBase = lead?.isOpportunity
+    ? `/api/opportunities/${lead.id}`
+    : `/api/enquiries/${lead?.id}`;
+
   const onSubmit = async (data) => {
     try {
       let res;
       if (editData) {
         // Edit mode (PUT)
-        res = await fetch(`/api/enquiries/${lead.id}/planned-activities/${editData.id}`, {
+        res = await fetch(`${apiBase}/planned-activities/${editData.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'edit', activityData: data })
@@ -149,12 +153,12 @@ export default function AddActivityDrawer({ isOpen, onClose, lead, onSaved, edit
           }
           files.forEach(f => formData.append('files', f));
 
-          res = await fetch(`/api/enquiries/${lead.id}/planned-activities`, {
+          res = await fetch(`${apiBase}/planned-activities`, {
             method: 'POST',
             body: formData
           });
         } else {
-          res = await fetch(`/api/enquiries/${lead.id}/planned-activities`, {
+          res = await fetch(`${apiBase}/planned-activities`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)

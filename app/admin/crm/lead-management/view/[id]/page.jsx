@@ -13,8 +13,9 @@ import EditModal from '@/components/EditModal';
 import EmailModal from '@/components/EmailModal';
 import WhatsAppModal from '@/components/WhatsAppModal';
 import UserDetailsDrawer from '@/components/UserDetailsDrawer';
+import ConvertToOpportunityDrawer from '@/components/ConvertToOpportunityDrawer';
 import { useCalling } from '@/context/CallingContext';
-import { ArrowLeft, Pencil, Phone, MapPin, User, MessageSquare, Mail } from 'lucide-react';
+import { ArrowLeft, Pencil, Phone, MapPin, User, MessageSquare, Mail, Target } from 'lucide-react';
 
 function getInitials(name = '') {
   const parts = name.trim().split(/\s+/);
@@ -47,6 +48,7 @@ export default function LeadDetailsPage() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
   const [showWaModal, setShowWaModal] = useState(false);
+  const [showConvertDrawer, setShowConvertDrawer] = useState(false);
   const [viewingUserId, setViewingUserId] = useState(null);
 
   const TABS = [
@@ -217,6 +219,14 @@ export default function LeadDetailsPage() {
                 Email
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setShowConvertDrawer(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+            >
+              <Target className="w-3.5 h-3.5" />
+              Convert to Opportunity
+            </button>
             <button
               onClick={() => setShowEditModal(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--color-blue-600)] hover:opacity-90 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
@@ -403,6 +413,14 @@ export default function LeadDetailsPage() {
         userId={viewingUserId}
         onClose={() => setViewingUserId(null)}
       />
+
+      {showConvertDrawer && lead && (
+        <ConvertToOpportunityDrawer
+          enquiry={lead}
+          onClose={() => setShowConvertDrawer(false)}
+          onConverted={fetchLead}
+        />
+      )}
     </div>
   );
 }

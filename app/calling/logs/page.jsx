@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
-import { Phone, PhoneIncoming, PhoneOutgoing, Clock, Loader2, Play, AlertCircle, Filter, X, Download } from 'lucide-react';
+import { Phone, PhoneIncoming, PhoneOutgoing, Clock, Loader2, Play, AlertCircle, Filter, X, Download, UserPlus } from 'lucide-react';
 import { Card, CardContent } from '@/components/Card';
 import { formatLeadCode } from '@/lib/utils';
 import { useApp } from '@/context/AppContext';
 import UserDetailsDrawer from '@/components/UserDetailsDrawer';
 import LeadDetailsDrawer from '@/components/LeadDetailsDrawer';
+import AddEnquiryDrawer from '@/components/AddEnquiryDrawer';
 
 export default function CallLogsPage() {
   const { companySettings } = useApp();
@@ -16,6 +17,7 @@ export default function CallLogsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
+  const [addEnquiryCall, setAddEnquiryCall] = useState(null);
   const [filters, setFilters] = useState({
     startDate: '',
     endDate: '',
@@ -293,7 +295,20 @@ export default function CallLogsPage() {
                               {formatLeadCode(log.source_id, log.created_at, companySettings)}
                             </button>
                           )
-                        : '-'}
+                        : log.display_number ? (
+                            <button
+                              type="button"
+                              onClick={() => setAddEnquiryCall({
+                                id: log.id,
+                                number: log.display_number,
+                                notes: log.call_notes || '',
+                              })}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              <UserPlus className="w-3.5 h-3.5" />
+                              Add Enquiry
+                            </button>
+                          ) : '-'}
                     </td>
                     <td className="px-6 py-4 font-medium text-indigo-600">
                       <button 
@@ -442,6 +457,19 @@ export default function CallLogsPage() {
           onClose={() => setSelectedEnquiry(null)}
         />
       )}
+
+      {/* Add Enquiry Drawer (Unknown Number Call) */}
+      <AddEnquiryDrawer
+        isOpen={!!addEnquiryCall}
+        onClose={() => setAddEnquiryCall(null)}
+        initialMobile={addEnquiryCall?.number || ''}
+        initialComment={addEnquiryCall?.notes || ''}
+        callLogId={addEnquiryCall?.id || null}
+        onSuccess={() => {
+          setAddEnquiryCall(null);
+          fetchLogs();
+        }}
+      />
     </div>
   );
 }

@@ -29,6 +29,7 @@ import {
   Download,
   Users,
   Clock,
+  Target,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { useCalling } from '@/context/CallingContext';
@@ -45,6 +46,7 @@ import CallButton from '@/components/calling/CallButton';
 import MobileCallButton from '@/components/calling/MobileCallButton';
 import LeadPreviewDrawer from '@/components/LeadPreviewDrawer';
 import UserDetailsDrawer from '@/components/UserDetailsDrawer';
+import ConvertToOpportunityDrawer from '@/components/ConvertToOpportunityDrawer';
 
 const statusColors = {
   'Pending': 'text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900/50 dark:bg-amber-900/20',
@@ -101,6 +103,7 @@ export default function ListPage() {
   const [viewMode, setViewMode] = useState('cards');
   const [previewEnquiry, setPreviewEnquiry] = useState(null);
   const [viewingUserId, setViewingUserId] = useState(null);
+  const [convertEnquiry, setConvertEnquiry] = useState(null);
   const { makeCall, setDialerVisible, setDialerMinimized, setCallState, setCurrentNumber } = useCalling();
 
   const handleVonageCall = async (number, type, id) => {
@@ -614,6 +617,16 @@ export default function ListPage() {
                                 >
                                   <Pencil className="w-3.5 h-3.5 text-slate-500" /> Edit Details
                                 </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setConvertEnquiry(item);
+                                    setOpenActionId(null);
+                                  }}
+                                  className="w-full px-3 py-2 text-left flex items-center gap-2 whitespace-nowrap text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
+                                >
+                                  <Target className="w-3.5 h-3.5 shrink-0" /> Convert to Opportunity
+                                </button>
                                 {item.email && (
                                   <>
                                     <button
@@ -976,7 +989,7 @@ export default function ListPage() {
                         </button>
 
                         {openActionId === enquiry.enquiry_id && (
-                          <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-100 z-[100] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                          <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-100 z-[100] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                             <div className="py-1 text-left">
                               <button
                                 type="button"
@@ -1004,6 +1017,12 @@ export default function ListPage() {
                                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-900/30 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
                               >
                                 <Pencil className="w-4 h-4" /> Edit Details
+                              </button>
+                              <button
+                                onClick={() => { setOpenActionId(null); setConvertEnquiry(enquiry); }}
+                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                              >
+                                <Target className="w-4 h-4 shrink-0" /> Convert to Opportunity
                               </button>
                               {enquiry.email && (
                                 <>
@@ -1153,6 +1172,13 @@ export default function ListPage() {
           onSaved={fetchEnquiries}
         />
       )}
+
+      {/* Convert to Opportunity Drawer */}
+      <ConvertToOpportunityDrawer
+        enquiry={convertEnquiry}
+        onClose={() => setConvertEnquiry(null)}
+        onConverted={fetchEnquiries}
+      />
 
       {/* Email Modal */}
       {showEmailModal && selectedEnquiry && (

@@ -138,7 +138,7 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const data = await req.json();
-    const { name, contact_person, mobile, email, address, comment, type, lead_source, msg_sent, status } = data;
+    const { name, contact_person, mobile, email, address, comment, type, lead_source, msg_sent, status, call_log_id } = data;
 
     // Get user info from token
     const token = req.cookies.get('token')?.value;
@@ -178,6 +178,17 @@ export async function POST(req) {
       recordId: result.insertId,
       description: `Created new enquiry for ${name || 'Unknown'}`
     });
+
+    if (call_log_id) {
+      try {
+        await pool.query(
+          'UPDATE call_logs SET source_type = ?, source_id = ? WHERE id = ?',
+          ['LEAD', result.insertId, parseInt(call_log_id, 10)]
+        );
+      } catch (linkErr) {
+        console.error('Failed to link call_log_id:', linkErr);
+      }
+    }
 
     return NextResponse.json({ id: result.insertId, message: 'Enquiry created successfully' });
   } catch (error) {

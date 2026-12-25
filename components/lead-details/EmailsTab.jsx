@@ -53,11 +53,15 @@ export default function EmailsTab({ lead }) {
     setViewerOpen(true);
   };
 
+  const apiBase = lead?.isOpportunity
+    ? `/api/opportunities/${lead.id}`
+    : `/api/enquiries/${lead?.id}`;
+
   const fetchEmails = async () => {
     if (!lead?.id) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/enquiries/${lead.id}/emails?filter=${filter}`);
+      const res = await fetch(`${apiBase}/emails?filter=${filter}`);
       if (res.ok) {
         const data = await res.json();
         setEmails(data.emails || []);

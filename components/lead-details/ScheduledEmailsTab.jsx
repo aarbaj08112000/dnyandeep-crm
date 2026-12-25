@@ -94,7 +94,10 @@ export default function ScheduledEmailsTab({ lead }) {
   const fetchScheduledEmails = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/enquiries/${lead.enquiry_id || lead.id}/scheduled-emails`);
+      const apiBase = lead?.isOpportunity
+        ? `/api/opportunities/${lead.id || lead.opportunity_id}`
+        : `/api/enquiries/${lead.enquiry_id || lead.id}`;
+      const res = await fetch(`${apiBase}/scheduled-emails`);
       if (res.ok) {
         const data = await res.json();
         setEmails(data);

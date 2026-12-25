@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import ExcelJS from 'exceljs';
 import { pool, query } from '@/lib/db';
+import { sendInstallmentReminderEmail } from '@/lib/installmentReminder';
 
 export const dynamic = 'force-dynamic';
 
@@ -555,11 +556,26 @@ export async function POST(req) {
       ],
     });
 
+    let installmentReminder = null;
+    try {
+      installmentReminder = await sendInstallmentReminderEmail({
+        reportDate,
+        transporter,
+        fromAddress,
+        companyName,
+        recipients,
+      });
+    } catch (remErr) {
+      console.error('Installment reminder email error:', remErr);
+      installmentReminder = { error: remErr.message };
+    }
+
     return NextResponse.json({
       success: true,
       reportDate,
       sentTo: recipients.map((r) => r.email),
       totals,
+      installmentReminder,
     });
   } catch (error) {
     console.error('Send daily report error:', error);
