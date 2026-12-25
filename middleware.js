@@ -8,6 +8,7 @@ export async function middleware(request) {
 
   if (
     pathname.startsWith('/login') ||
+    pathname.startsWith('/about') ||
     pathname.startsWith('/privacy-policy') ||
     pathname.startsWith('/terms') ||
     pathname.startsWith('/api/auth') ||
