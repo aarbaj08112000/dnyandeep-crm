@@ -155,8 +155,8 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, user, permissions
     filteredNavigation = [];
   }
 
-  // Hide sidebar on login page
-  if (pathname === '/login') return null;
+  // Hide sidebar on public pages
+  if (pathname === '/login' || pathname === '/about' || pathname === '/privacy-policy' || pathname === '/terms') return null;
 
   return (
     <>
