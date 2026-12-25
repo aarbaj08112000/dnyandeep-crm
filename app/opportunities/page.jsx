@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import * as XLSX from 'xlsx';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import {
   Search,
   Mail,
@@ -592,7 +593,7 @@ export default function OpportunitiesPage() {
                                         onClick={() => { setSelectedOpp(oppAsEnquiry); setShowWaRPModal(true); setOpenActionId(null); }}
                                         className="w-full px-3 py-2 text-left flex items-center gap-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
                                       >
-                                        <MessageSquare className="w-3.5 h-3.5 shrink-0" /> WhatsApp RP
+                                        <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" /> WhatsApp RP
                                       </button>
                                     )}
                                   </>
@@ -679,7 +680,7 @@ export default function OpportunitiesPage() {
                               title="WhatsApp"
                               className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-emerald-600 hover:bg-emerald-50 cursor-pointer"
                             >
-                              <MessageSquare className="w-3.5 h-3.5" />
+                              <WhatsAppIcon className="w-3.5 h-3.5" />
                             </button>
                           </>
                         )}
@@ -906,7 +907,7 @@ export default function OpportunitiesPage() {
                                           onClick={() => { setOpenActionId(null); setSelectedOpp(oppAsEnquiry); setShowWaRPModal(true); }}
                                           className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
                                         >
-                                          <MessageSquare className="w-4 h-4 shrink-0" /> WhatsApp Message RP
+                                          <WhatsAppIcon className="w-4 h-4 shrink-0" /> WhatsApp Message RP
                                         </button>
                                       )}
                                     </>

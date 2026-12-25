@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { X, PhoneCall, MessageSquare, Mail, BookOpen, IndianRupee, ArrowRight } from 'lucide-react';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { cn, formatLeadCode, formatOpportunityCode, formatDate } from '@/lib/utils';
 
 function getInitials(name = '') {
@@ -126,7 +127,7 @@ export default function OpportunityPreviewDrawer({
                   onClick={() => onWhatsApp && onWhatsApp(opportunity)}
                   className="flex items-center justify-center gap-1.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer"
                 >
-                  <MessageSquare className="w-3.5 h-3.5" /> WhatsApp
+                  <WhatsAppIcon className="w-3.5 h-3.5" /> WhatsApp
                 </button>
               )}
               {opportunity.email && (

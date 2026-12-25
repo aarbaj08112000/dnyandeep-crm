@@ -33,6 +33,7 @@ import {
   IndianRupee
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 
 const GROUP_ORDER = ['MAIN', 'MANAGEMENT', 'COMMUNICATION', 'REPORTS', 'TEMPLATES', 'SYSTEM', 'SETTINGS'];
 
@@ -58,7 +59,7 @@ const navigation = [
   {
     group: 'COMMUNICATION',
     items: [
-      { name: 'WhatsApp', href: '/whatsapp', icon: MessageSquare },
+      { name: 'WhatsApp', href: '/whatsapp', icon: WhatsAppIcon },
       { name: 'Email Logs', href: '/email-logs', icon: Mail },
       { name: 'Scheduled Emails', href: '/scheduled-emails', icon: Clock },
       { name: 'Contacts', href: '/contacts', icon: ClipboardList },
@@ -75,7 +76,7 @@ const navigation = [
     group: 'TEMPLATES',
     items: [
       { name: 'Call Pitches', href: '/call-pitches', icon: Mic },
-      { name: 'WhatsApp Templates', href: '/whatsapp-templates', icon: MessageSquare },
+      { name: 'WhatsApp Templates', href: '/whatsapp-templates', icon: WhatsAppIcon },
       { name: 'Email Templates', href: '/settings/email-templates', icon: Mail },
     ]
   },
@@ -122,7 +123,8 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, user, permissions
       if (!grouped[p.menu_group]) {
         grouped[p.menu_group] = { group: p.menu_group, items: [] };
       }
-      const IconComponent = Icons[p.menu_icon] || Icons.Circle;
+      const isWaMenu = (p.menu_path || '').toLowerCase().includes('whatsapp') || (p.menu_name || '').toLowerCase().includes('whatsapp');
+      const IconComponent = isWaMenu ? WhatsAppIcon : (Icons[p.menu_icon] || Icons.Circle);
       grouped[p.menu_group].items.push({
         name: p.menu_name,
         href: p.menu_path,

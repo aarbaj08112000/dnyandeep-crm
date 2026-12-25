@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Plus, RefreshCcw, Search, Calendar, Trash2, Check, Edit2, X as CancelIcon, Info, FileText, Phone, Mail, Linkedin, MessageCircle, MessageSquare, Activity } from 'lucide-react';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { cn, formatDate } from '@/lib/utils';
 import AddActivityDrawer from './AddActivityDrawer';
 import ConfirmModal from '../ConfirmModal';
@@ -27,15 +28,12 @@ export default function ActivitiesTab({ lead }) {
     setViewerOpen(true);
   };
 
-  const apiBase = lead?.isOpportunity
-    ? `/api/opportunities/${lead.id}`
-    : `/api/enquiries/${lead?.id}`;
-
   const fetchActivities = async () => {
     if (!lead?.id) return;
     setLoading(true);
     try {
-      const res = await fetch(`${apiBase}/activities`);
+      // lead.id here corresponds to the enquiry_id
+      const res = await fetch(`/api/enquiries/${lead.id}/activities`);
       if (res.ok) {
         const data = await res.json();
         setActivities(data || []);
@@ -50,7 +48,7 @@ export default function ActivitiesTab({ lead }) {
   const fetchPlannedActivities = async () => {
     if (!lead?.id) return;
     try {
-      const res = await fetch(`${apiBase}/planned-activities`);
+      const res = await fetch(`/api/enquiries/${lead.id}/planned-activities`);
       if (res.ok) {
         const data = await res.json();
         setPlannedActivities(data || []);
@@ -87,7 +85,7 @@ export default function ActivitiesTab({ lead }) {
 
       data.files.forEach(f => formData.append('files', f));
 
-      await fetch(`${apiBase}/planned-activities/${activityId}`, {
+      await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
         method: 'PUT',
         body: formData
       });
@@ -115,11 +113,11 @@ export default function ActivitiesTab({ lead }) {
     setActionLoading(true);
     try {
       if (action === 'delete') {
-        await fetch(`${apiBase}/planned-activities/${activityId}`, {
+        await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
           method: 'DELETE'
         });
       } else {
-        await fetch(`${apiBase}/planned-activities/${activityId}`, {
+        await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action })
@@ -189,7 +187,7 @@ export default function ActivitiesTab({ lead }) {
                     if (text.includes('call')) return <Phone className="w-3 h-3 text-blue-600" />;
                     if (text.includes('email') || text.includes('mail')) return <Mail className="w-3 h-3 text-blue-600" />;
                     if (text.includes('linkedin')) return <Linkedin className="w-3 h-3 text-blue-600" />;
-                    if (text.includes('whatsapp') || text.includes('chat')) return <MessageCircle className="w-3 h-3 text-blue-600" />;
+                    if (text.includes('whatsapp') || text.includes('chat')) return <WhatsAppIcon className="w-3 h-3 text-emerald-600" />;
                     if (text.includes('message') || text.includes('feedback')) return <MessageSquare className="w-3 h-3 text-blue-600" />;
                     if (text.includes('document') || text.includes('file')) return <FileText className="w-3 h-3 text-blue-600" />;
                     return <Activity className="w-3 h-3 text-blue-600" />;

@@ -3,11 +3,12 @@
 
 import { useState } from 'react';
 import { X, CheckCircle2, Loader2, MessageCircle, Mail, MessageSquare, Check, Bell } from 'lucide-react';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import SidePanelHeader from './SidePanelHeader';
 
-export default function StatusModal({ enquiry, onClose, onUpdated, apiEndpoint }) {
+export default function StatusModal({ enquiry, onClose, onUpdated }) {
   const [loading, setLoading] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState(enquiry.msg_sent || 'No');
   const { showToast, showLoader } = useApp();
@@ -16,8 +17,7 @@ export default function StatusModal({ enquiry, onClose, onUpdated, apiEndpoint }
     setLoading(true);
     showLoader(true);
     try {
-      const endpoint = apiEndpoint || `/api/enquiries/${enquiry.enquiry_id}`;
-      const response = await fetch(endpoint, {
+      const response = await fetch(`/api/enquiries/${enquiry.enquiry_id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -50,7 +50,7 @@ export default function StatusModal({ enquiry, onClose, onUpdated, apiEndpoint }
   const statusOptions = [
     { value: 'No', label: 'Not Sent', icon: Bell, color: 'bg-slate-100 text-slate-400' },
     { value: 'Email', label: 'Email', icon: Mail, color: 'bg-indigo-50 text-indigo-600' },
-    { value: 'WhatsApp', label: 'WhatsApp', icon: MessageCircle, color: 'bg-emerald-50 text-emerald-600' },
+    { value: 'WhatsApp', label: 'WhatsApp', icon: WhatsAppIcon, color: 'bg-emerald-50 text-emerald-600' },
     { value: 'Both', label: 'Both', icon: MessageSquare, color: 'bg-amber-50 text-amber-600' }
   ];
 
