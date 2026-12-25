@@ -118,7 +118,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, user, permissions
     // If permissions array exists, group them
     const grouped = {};
     permissions.forEach(p => {
-      if (!p.can_view || p.menu_name === 'Enquiry Export') return;
+      if (!p.can_view || p.menu_name === 'Enquiry Export' || p.menu_name === 'Fee Management') return;
       if (!grouped[p.menu_group]) {
         grouped[p.menu_group] = { group: p.menu_group, items: [] };
       }

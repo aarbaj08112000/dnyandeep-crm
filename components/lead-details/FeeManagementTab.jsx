@@ -25,7 +25,12 @@ function formatShortDate(val) {
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-export default function FeeManagementTab({ opportunity, onUpdated }) {
+export default function FeeManagementTab({
+  opportunity,
+  canAddPayment = true,
+  canEditFee = true,
+  onUpdated,
+}) {
   const { showToast } = useApp();
   const oppId = opportunity?.opportunity_id || opportunity?.id;
 
@@ -275,7 +280,7 @@ export default function FeeManagementTab({ opportunity, onUpdated }) {
               <p className="text-xs text-slate-500 mt-0.5">Note: {summary.fee_note}</p>
             )}
           </div>
-          {!editingFeeConfig && summary.installments.length === 0 && (
+          {!editingFeeConfig && canEditFee && summary.installments.length === 0 && (
             <button
               type="button"
               onClick={() => setEditingFeeConfig(true)}
@@ -371,14 +376,16 @@ export default function FeeManagementTab({ opportunity, onUpdated }) {
           Installment History ({summary.installments.length})
         </h3>
         {summary.remaining_balance > 0 ? (
-          <button
-            type="button"
-            onClick={openAddInstallment}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Add Payment
-          </button>
+          canAddPayment ? (
+            <button
+              type="button"
+              onClick={openAddInstallment}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Add Payment
+            </button>
+          ) : null
         ) : summary.assigned_fee > 0 ? (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
             <CheckCircle2 className="w-4 h-4" />

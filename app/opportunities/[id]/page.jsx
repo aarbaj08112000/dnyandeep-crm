@@ -48,7 +48,7 @@ function getStepIndex(status = '') {
 }
 
 export default function OpportunityDetailsPage() {
-  const { companySettings } = useApp();
+  const { companySettings, user } = useApp();
   const { makeCall } = useCalling();
   const params = useParams();
   const [opportunity, setOpportunity] = useState(null);
@@ -59,12 +59,21 @@ export default function OpportunityDetailsPage() {
   const [showWaModal, setShowWaModal] = useState(false);
   const [viewingUserId, setViewingUserId] = useState(null);
 
-  const TABS = [
-    { id: 'activities', label: 'Activities' },
-    { id: 'fees', label: 'Fee Management' },
-    { id: 'emails', label: 'Emails' },
-    { id: 'scheduled-emails', label: 'Scheduled Emails' },
-  ];
+  const normalizedRole = String(user?.role || '').toLowerCase().trim().replace(/\s+/g, '_');
+  const isSuperAdmin = normalizedRole === 'super_admin';
+  const isAdmin = normalizedRole === 'admin' || isSuperAdmin;
+  const feePerm = user?.permissions?.find((p) => p.menu_name === 'Fee Management');
+  const canViewFee = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_view) : isAdmin);
+  const canAddFeePayment = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_create) : isAdmin);
+  const canEditFeeConfig = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_edit) : isAdmin);
+
+  const TABS = useMemo(() => {
+    const base = [{ id: 'activities', label: 'Activities' }];
+    if (canViewFee) base.push({ id: 'fees', label: 'Fee Management' });
+    base.push({ id: 'emails', label: 'Emails' });
+    base.push({ id: 'scheduled-emails', label: 'Scheduled Emails' });
+    return base;
+  }, [canViewFee]);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -326,7 +335,14 @@ export default function OpportunityDetailsPage() {
 
         <div className="p-5">
           {activeTab === 'activities' && <ActivitiesTab lead={displayOpp} />}
-          {activeTab === 'fees' && <FeeManagementTab opportunity={displayOpp} onUpdated={fetchOpportunity} />}
+          {activeTab === 'fees' && canViewFee && (
+            <FeeManagementTab
+              opportunity={displayOpp}
+              canAddPayment={canAddFeePayment}
+              canEditFee={canEditFeeConfig}
+              onUpdated={fetchOpportunity}
+            />
+          )}
           {activeTab === 'emails' && <EmailsTab lead={displayOpp} />}
           {activeTab === 'scheduled-emails' && <ScheduledEmailsTab lead={displayOpp} />}
         </div>

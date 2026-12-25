@@ -19,7 +19,9 @@ export async function GET(req) {
     }
     const isSuperAdmin = String(rawRole || '').toLowerCase().replace(/\s+/g, '_') === 'super_admin';
 
-    const whereClause = isSuperAdmin ? '' : 'WHERE COALESCE(show_in_role_access, 1) = 1';
+    const whereClause = isSuperAdmin
+      ? "WHERE status = 'Active'"
+      : "WHERE status = 'Active' AND COALESCE(show_in_role_access, 1) = 1";
     const [menus] = await pool.query(
       `SELECT * FROM menus ${whereClause} ORDER BY FIELD(group_name, 'MAIN', 'MANAGEMENT', 'COMMUNICATION', 'REPORTS', 'TEMPLATES', 'SYSTEM', 'SETTINGS'), sequence ASC`
     );
