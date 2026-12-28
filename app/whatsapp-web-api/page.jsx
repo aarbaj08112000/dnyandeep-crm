@@ -1051,8 +1051,10 @@ export default function WhatsAppWebApiMessenger() {
                 >
                   <div className="relative flex-shrink-0 mr-4">
                     <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center text-sm font-bold shadow-sm ${
-                        chat.id === activeChatId ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-600'
+                      className={`w-12 h-12 flex items-center justify-center text-sm font-bold shadow-sm overflow-hidden ${
+                        chat.avatarUrl
+                          ? 'rounded-full bg-transparent'
+                          : `rounded-2xl ${chat.id === activeChatId ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-600'}`
                       }`}
                     >
                       {chat.avatarUrl ? (
@@ -1060,7 +1062,7 @@ export default function WhatsAppWebApiMessenger() {
                       ) : (
                         chat.initials || (chat.name || chat.phone || 'WA').substring(0, 2).toUpperCase()
                       )}
-                          </div>
+                    </div>
                         </div>
                   <div className="flex-1 min-w-0 flex flex-col justify-center">
                     <div className="flex justify-between items-start mb-0.5">
@@ -1098,9 +1100,15 @@ export default function WhatsAppWebApiMessenger() {
         >
           {activeContact ? (
             <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-100 to-teal-100 flex items-center justify-center text-emerald-700 font-bold shrink-0 shadow-sm border border-emerald-200/50 overflow-hidden">
+              <div
+                className={`w-11 h-11 flex items-center justify-center font-bold shrink-0 shadow-sm overflow-hidden ${
+                  activeContact.avatarUrl
+                    ? 'rounded-full bg-transparent'
+                    : 'rounded-2xl bg-gradient-to-tr from-emerald-100 to-teal-100 text-emerald-700 border border-emerald-200/50'
+                }`}
+              >
                 {activeContact.avatarUrl ? (
-                  <img src={activeContact.avatarUrl} alt={activeContact.name || 'Group'} className="w-full h-full object-cover" />
+                  <img src={activeContact.avatarUrl} alt={activeContact.name || 'Group'} className="w-full h-full object-cover rounded-full" />
                 ) : (
                   activeContact.initials || (activeContact.name || activeContact.phone).substring(0, 2).toUpperCase()
                 )}
