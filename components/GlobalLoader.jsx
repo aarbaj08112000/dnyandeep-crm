@@ -4,7 +4,7 @@ export default function GlobalLoader({ isVisible }) {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[9990] flex items-center justify-center bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-300">
       <div className="flex flex-col items-center gap-5">
 
         {/* Spinning ring with logo inside */}

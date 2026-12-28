@@ -1,23 +1,31 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Menu, User, Bell, Search, LogOut, KeyRound, UserCircle2, Smartphone } from 'lucide-react';
+import { Menu, User, Bell, Search, LogOut, KeyRound, UserCircle2, Smartphone, CalendarClock, IndianRupee } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useCalling } from '@/context/CallingContext';
+import { useApp } from '@/context/AppContext';
 import MyProfileDrawer from '@/components/MyProfileDrawer';
 import ChangePasswordModal from '@/components/ChangePasswordModal';
 import UserFormDrawer from '@/components/UserFormDrawer';
 import ThemeToggle from '@/components/ThemeToggle';
+import PlannedActivitiesDrawer from '@/components/PlannedActivitiesDrawer';
+import DuePaymentsDrawer from '@/components/DuePaymentsDrawer';
 
 export default function Header({ isCollapsed, setIsCollapsed, user }) {
   const pathname = usePathname();
   const router = useRouter();
   const { mobileDevices, setMobileModalOpen, mobileBridgeEnabled } = useCalling();
+  const { showLoader } = useApp();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
+  const [isPlannedOpen, setIsPlannedOpen] = useState(false);
+  const [isDuePaymentsOpen, setIsDuePaymentsOpen] = useState(false);
+  const [plannedCount, setPlannedCount] = useState(0);
+  const [dueCount, setDueCount] = useState(0);
   const [profileImage, setProfileImage] = useState(null);
   
   // Notification states
@@ -73,6 +81,14 @@ export default function Header({ isCollapsed, setIsCollapsed, user }) {
   useEffect(() => {
     if (user) {
       fetchNotifications();
+      fetch('/api/planned-activities/today')
+        .then((r) => r.json())
+        .then((d) => { if (typeof d.count === 'number') setPlannedCount(d.count); })
+        .catch(() => {});
+      fetch('/api/due-payments')
+        .then((r) => r.json())
+        .then((d) => { if (typeof d.count === 'number') setDueCount(d.count); })
+        .catch(() => {});
       // Auto-sync emails every 1 minute (60000 ms) and check notifications
       const interval = setInterval(triggerBackgroundSync, 60000); 
       return () => clearInterval(interval);
@@ -140,7 +156,36 @@ export default function Header({ isCollapsed, setIsCollapsed, user }) {
             />
           </div>
 
-          <div className="flex items-center gap-4 border-l border-slate-200 dark:border-[#27272A] pl-6">
+          <div className="flex items-center gap-3 border-l border-slate-200 dark:border-[#27272A] pl-6">
+            <button
+              type="button"
+              onClick={() => { showLoader(false); setIsPlannedOpen(true); }}
+              title="Today's Planned Activities"
+              className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#121212] hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+            >
+              <CalendarClock className="w-4 h-4 text-indigo-600" />
+              <span className="hidden md:inline">Planned Activity</span>
+              {plannedCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold leading-none">
+                  {plannedCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { showLoader(false); setIsDuePaymentsOpen(true); }}
+              title="Upcoming Due Payments"
+              className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#121212] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+            >
+              <IndianRupee className="w-4 h-4 text-rose-600" />
+              <span className="hidden md:inline">Due Payments</span>
+              {dueCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none">
+                  {dueCount}
+                </span>
+              )}
+            </button>
             
             {(() => {
               if (!mobileBridgeEnabled) return null;
@@ -311,6 +356,18 @@ export default function Header({ isCollapsed, setIsCollapsed, user }) {
           onClose={() => setIsPasswordModalOpen(false)}
         />
       )}
+
+      <PlannedActivitiesDrawer
+        isOpen={isPlannedOpen}
+        onClose={() => setIsPlannedOpen(false)}
+        onCountChange={setPlannedCount}
+      />
+
+      <DuePaymentsDrawer
+        isOpen={isDuePaymentsOpen}
+        onClose={() => setIsDuePaymentsOpen(false)}
+        onCountChange={setDueCount}
+      />
     </>
   );
 }

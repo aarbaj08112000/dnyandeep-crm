@@ -26,7 +26,7 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const role = (payload.role || '').toString().toLowerCase();
+    const role = (payload.role || '').toString().toLowerCase().replace(/\s+/g, '_');
 
     console.log(`[API] User: ${userId}, Role: ${role}, assignedTo: ${assignedTo}`);
 
@@ -39,9 +39,9 @@ export async function GET(req) {
     const params = [`%${search}%`, `%${search}%`];
 
     // Role-based visibility logic: 
-    // - Admin: Can see everything and use filters.
-    // - Sales & others: Strictly restricted to their own assigned enquiries.
-    if (role === 'admin') {
+    // - Admin / Super Admin: Can see everything and use filters.
+    // - Sales & others: Strictly restricted to their assigned or added enquiries.
+    if (role === 'admin' || role === 'super_admin') {
       if (assignedTo === 'only_assigned') {
         sql += ' AND e.assigned_to IS NOT NULL';
       } else if (assignedTo === 'unassigned') {
@@ -51,9 +51,8 @@ export async function GET(req) {
         params.push(assignedTo);
       }
     } else {
-      // For Sales role and any other non-admin roles, force filter by their userId
-      sql += " AND e.assigned_to = ?";
-      params.push(userId);
+      sql += ' AND (e.assigned_to = ? OR e.added_by = ?)';
+      params.push(userId, userId);
     }
 
     if (type) {
@@ -85,7 +84,7 @@ export async function GET(req) {
     let countSql = 'SELECT COUNT(*) as total FROM enquiries e WHERE (e.name LIKE ? OR e.mobile_number LIKE ?)';
     const countParams = [`%${search}%`, `%${search}%`];
 
-    if (role === 'admin') {
+    if (role === 'admin' || role === 'super_admin') {
       if (assignedTo === 'only_assigned') {
         countSql += ' AND e.assigned_to IS NOT NULL';
       } else if (assignedTo) {
@@ -93,8 +92,8 @@ export async function GET(req) {
         countParams.push(assignedTo);
       }
     } else {
-      countSql += " AND e.assigned_to = ?";
-      countParams.push(userId);
+      countSql += ' AND (e.assigned_to = ? OR e.added_by = ?)';
+      countParams.push(userId, userId);
     }
 
     if (type) {

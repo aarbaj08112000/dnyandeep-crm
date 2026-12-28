@@ -30,7 +30,8 @@ import {
   Target,
   BookOpen,
   CreditCard,
-  IndianRupee
+  IndianRupee,
+  BookMarked
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
@@ -52,6 +53,7 @@ const navigation = [
       { name: 'Enquiry List', href: '/list', icon: ListOrdered },
       { name: 'Opportunities', href: '/opportunities', icon: Target },
       { name: 'Courses', href: '/courses', icon: BookOpen },
+      { name: 'Book Master', href: '/books', icon: BookMarked },
       { name: 'Payments', href: '/payments', icon: CreditCard },
       { name: 'Quotations', href: '/quotations', icon: FileText },
     ]

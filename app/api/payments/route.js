@@ -14,7 +14,7 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const role = String(payload.role || '').toLowerCase();
+    const role = String(payload.role || '').toLowerCase().replace(/\s+/g, '_');
 
     const { searchParams } = new URL(req.url);
     const startDate = searchParams.get('startDate') || '';
@@ -30,8 +30,8 @@ export async function GET(req) {
     const params = [];
 
     if (!['admin', 'super_admin'].includes(role)) {
-      whereSql += ' AND o.assigned_to = ?';
-      params.push(userId);
+      whereSql += ' AND (o.assigned_to = ? OR o.added_by = ?)';
+      params.push(userId, userId);
     }
 
     if (startDate && endDate) {

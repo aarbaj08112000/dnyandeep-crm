@@ -10,6 +10,7 @@ import ActivitiesTab from '@/components/lead-details/ActivitiesTab';
 import EmailsTab from '@/components/lead-details/EmailsTab';
 import ScheduledEmailsTab from '@/components/lead-details/ScheduledEmailsTab';
 import FeeManagementTab from '@/components/lead-details/FeeManagementTab';
+import BooksTab from '@/components/lead-details/BooksTab';
 import EditOpportunityModal from '@/components/EditOpportunityModal';
 import EmailModal from '@/components/EmailModal';
 import WhatsAppModal from '@/components/WhatsAppModal';
@@ -71,10 +72,11 @@ export default function OpportunityDetailsPage() {
   const TABS = useMemo(() => {
     const base = [{ id: 'activities', label: 'Activities' }];
     if (canViewFee) base.push({ id: 'fees', label: 'Fee Management' });
+    if (opportunity?.course_id) base.push({ id: 'books', label: 'Books' });
     base.push({ id: 'emails', label: 'Emails' });
     base.push({ id: 'scheduled-emails', label: 'Scheduled Emails' });
     return base;
-  }, [canViewFee]);
+  }, [canViewFee, opportunity?.course_id]);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -343,6 +345,9 @@ export default function OpportunityDetailsPage() {
               canEditFee={canEditFeeConfig}
               onUpdated={fetchOpportunity}
             />
+          )}
+          {activeTab === 'books' && opportunity?.course_id && (
+            <BooksTab opportunity={displayOpp} />
           )}
           {activeTab === 'emails' && <EmailsTab lead={displayOpp} />}
           {activeTab === 'scheduled-emails' && <ScheduledEmailsTab lead={displayOpp} />}

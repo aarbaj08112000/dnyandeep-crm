@@ -27,7 +27,7 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const role = (payload.role || '').toString().toLowerCase();
+    const role = (payload.role || '').toString().toLowerCase().replace(/\s+/g, '_');
 
     let whereSql = 'WHERE (o.name LIKE ? OR o.mobile_number LIKE ?)';
     const params = [`%${search}%`, `%${search}%`];
@@ -42,8 +42,8 @@ export async function GET(req) {
         params.push(assignedTo);
       }
     } else {
-      whereSql += ' AND o.assigned_to = ?';
-      params.push(userId);
+      whereSql += ' AND (o.assigned_to = ? OR o.added_by = ?)';
+      params.push(userId, userId);
     }
 
     if (type) {
