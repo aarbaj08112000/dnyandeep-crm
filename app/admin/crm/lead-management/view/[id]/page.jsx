@@ -41,7 +41,20 @@ function getStepIndex(status = '') {
 
 export default function LeadDetailsPage() {
   const { companySettings } = useApp();
-  const { makeCall } = useCalling();
+  const { makeCall, makeMobileCall, virtualCallingEnabled, mobileBridgeEnabled, mobileDevices, setMobileModalOpen } = useCalling();
+
+  const handleSmartCall = () => {
+    if (!displayLead?.mobile_number) return;
+    if (virtualCallingEnabled) {
+      makeCall(displayLead.mobile_number, 'LEAD', displayLead.id);
+    } else if (mobileBridgeEnabled) {
+      if (mobileDevices && mobileDevices.length > 0) {
+        makeMobileCall(displayLead.mobile_number, 'LEAD', displayLead.id);
+      } else {
+        setMobileModalOpen(true);
+      }
+    }
+  };
   const params = useParams();
   const [lead, setLead] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -192,14 +205,16 @@ export default function LeadDetailsPage() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {displayLead?.mobile_number && (
               <>
-                <button
-                  type="button"
-                  onClick={() => makeCall(displayLead.mobile_number, 'LEAD', displayLead.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[var(--color-blue-600)] text-xs font-semibold hover:bg-blue-50 transition cursor-pointer"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  Call
-                </button>
+                {(virtualCallingEnabled || mobileBridgeEnabled) && (
+                  <button
+                    type="button"
+                    onClick={handleSmartCall}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[var(--color-blue-600)] text-xs font-semibold hover:bg-blue-50 transition cursor-pointer"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    Call
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowWaModal(true)}

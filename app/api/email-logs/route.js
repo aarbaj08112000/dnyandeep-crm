@@ -12,7 +12,8 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const role = (payload.role || '').toString().toLowerCase();
+    const role = (payload.role || '').toString().toLowerCase().replace(/\s+/g, '_');
+    const isAdmin = role === 'admin' || role === 'super_admin';
 
     const { searchParams } = new URL(req.url);
     const period = searchParams.get('period') || 'Total';
@@ -26,9 +27,9 @@ export async function GET(req) {
     `;
     const params = [];
 
-    if (role !== 'admin') {
-      sql += ' AND el.user_id = ?';
-      params.push(userId);
+    if (!isAdmin) {
+      sql += ' AND (el.user_id = ? OR enq.assigned_to = ? OR enq.added_by = ?)';
+      params.push(userId, userId, userId);
     }
     
     if (period === 'Today') {

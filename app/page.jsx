@@ -76,7 +76,7 @@ import { format, parseISO, subDays, formatDistanceToNow, isToday, isYesterday, i
 import LeadPreviewDrawer from '@/components/LeadPreviewDrawer';
 
 export default function Dashboard() {
-  const { companySettings } = useApp();
+  const { companySettings, user } = useApp();
   const [loading, setLoading] = useState(true);
   const [filterPeriod, setFilterPeriod] = useState('Today');
   const [rawData, setRawData] = useState(null);
@@ -123,11 +123,14 @@ export default function Dashboard() {
 
         setRawData({ enquiries, scheduled, sentLogs, users });
 
+        const normRole = String(user?.role || '').toLowerCase().replace(/\s+/g, '_');
+        const isAdminUser = normRole === 'admin' || normRole === 'super_admin';
+
         setQuickStats({
           calls: callsData.total || 0,
           emails: sentLogs.length || 0,
           scheduled: scheduled.length || 0,
-          users: users.length || 0
+          users: isAdminUser ? (users.length || 0) : 1
         });
 
         // 1. Top Stats

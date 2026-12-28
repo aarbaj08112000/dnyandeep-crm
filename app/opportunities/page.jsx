@@ -98,7 +98,7 @@ export default function OpportunitiesPage() {
   const [exporting, setExporting] = useState(false);
 
   const { showToast, showLoader, companySettings } = useApp();
-  const { virtualCallingEnabled, makeCall, setDialerVisible, setDialerMinimized, setCallState, setCurrentNumber } = useCalling();
+  const { virtualCallingEnabled, mobileBridgeEnabled, mobileDevices, setMobileModalOpen, makeCall, makeMobileCall } = useCalling();
   const limit = 12;
 
   useEffect(() => {
@@ -250,10 +250,11 @@ export default function OpportunitiesPage() {
 
   const openMobileSimCall = (opp) => {
     setOpenActionId(null);
-    setCurrentNumber(opp.mobile_number);
-    setCallState('idle');
-    setDialerVisible(true);
-    setDialerMinimized(false);
+    if (mobileDevices && mobileDevices.length > 0) {
+      makeMobileCall(opp.mobile_number, 'LEAD', opp.opportunity_id || opp.enquiry_id);
+    } else {
+      setMobileModalOpen(true);
+    }
   };
 
   const openSourceLeadDrawer = (opp) => {
@@ -580,13 +581,15 @@ export default function OpportunitiesPage() {
                                 )}
                                 {item.mobile_number && (
                                   <>
-                                    <button
-                                      type="button"
-                                      onClick={() => openMobileSimCall(item)}
-                                      className="w-full px-3 py-2 text-left flex items-center gap-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
-                                    >
-                                      <PhoneCall className="w-3.5 h-3.5 shrink-0" /> Call via Mobile SIM
-                                    </button>
+                                    {mobileBridgeEnabled && (
+                                      <button
+                                        type="button"
+                                        onClick={() => openMobileSimCall(item)}
+                                        className="w-full px-3 py-2 text-left flex items-center gap-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
+                                      >
+                                        <PhoneCall className="w-3.5 h-3.5 shrink-0" /> Call via Mobile SIM
+                                      </button>
+                                    )}
                                     {hasWaRPAccess && (
                                       <button
                                         type="button"
@@ -666,14 +669,19 @@ export default function OpportunitiesPage() {
                       <div className="flex items-center gap-1.5">
                         {item.mobile_number && (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => openMobileSimCall(item)}
-                              title="Call"
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-indigo-600 hover:bg-indigo-50 cursor-pointer"
-                            >
-                              <Phone className="w-3.5 h-3.5" />
-                            </button>
+                            {(virtualCallingEnabled || mobileBridgeEnabled) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (virtualCallingEnabled) makeCall(item.mobile_number, 'LEAD', item.opportunity_id);
+                                  else openMobileSimCall(item);
+                                }}
+                                title="Call"
+                                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                              >
+                                <Phone className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => { setSelectedOpp(oppAsEnquiry); setShowWaModal(true); }}
@@ -894,13 +902,15 @@ export default function OpportunitiesPage() {
                                   )}
                                   {opp.mobile_number && (
                                     <>
-                                      <button
-                                        type="button"
-                                        onClick={() => openMobileSimCall(opp)}
-                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
-                                      >
-                                        <PhoneCall className="w-4 h-4 shrink-0" /> Call via Mobile SIM
-                                      </button>
+                                      {mobileBridgeEnabled && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openMobileSimCall(opp)}
+                                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
+                                        >
+                                          <PhoneCall className="w-4 h-4 shrink-0" /> Call via Mobile SIM
+                                        </button>
+                                      )}
                                       {hasWaRPAccess && (
                                         <button
                                           type="button"

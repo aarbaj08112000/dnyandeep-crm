@@ -1,8 +1,23 @@
 import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
+import { jwtVerify } from 'jose';
+
+const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 
 export async function GET(request) {
   try {
+    const token = request.cookies.get('token')?.value;
+    let userId = null;
+    let isAdmin = false;
+    if (token) {
+      try {
+        const { payload } = await jwtVerify(token, JWT_SECRET);
+        userId = payload.userId;
+        const normRole = String(payload.role || '').toLowerCase().replace(/\s+/g, '_');
+        isAdmin = normRole === 'admin' || normRole === 'super_admin';
+      } catch {}
+    }
+
     const { searchParams } = new URL(request.url);
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
@@ -48,6 +63,11 @@ export async function GET(request) {
     if (notes) {
       whereClause += ` AND c.call_notes LIKE ?`;
       queryParams.push(`%${notes}%`);
+    }
+
+    if (userId && !isAdmin) {
+      whereClause += ` AND (c.user_id = ? OR e.assigned_to = ? OR e.added_by = ?)`;
+      queryParams.push(userId, userId, userId);
     }
 
     const countQuery = `

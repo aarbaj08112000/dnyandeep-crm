@@ -31,7 +31,8 @@ import {
   BookOpen,
   CreditCard,
   IndianRupee,
-  BookMarked
+  BookMarked,
+  BookOpenCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
@@ -91,6 +92,7 @@ const navigation = [
       { name: 'Roles & Permissions', href: '/roles', icon: Shield },
       { name: 'Email Accounts', href: '/settings/email', icon: Mail },
       { name: 'Mobile App', href: '/mobile-app', icon: Smartphone },
+      { name: 'User Guide', href: '/user-guide', icon: BookOpenCheck },
     ]
   }
 ];

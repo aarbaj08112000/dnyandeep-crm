@@ -931,24 +931,27 @@ export default function WhatsAppWebApiMessenger() {
     >
       {/* ── LEFT SIDEBAR ─────────────────────────────────────────────── */}
       <div className="w-[320px] lg:w-[350px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 flex flex-col flex-shrink-0 overflow-hidden">
-        <div className="p-4 border-b border-emerald-200/70 dark:border-emerald-800/40 flex justify-between items-center bg-emerald-50 dark:bg-emerald-900/20 flex-shrink-0">
-          <div>
-            <label className="text-[10px] text-emerald-600 font-bold mb-1 block uppercase tracking-wider">Connection Status</label>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[13px] font-bold text-slate-700 dark:text-slate-200">
+        <div className="p-3.5 border-b border-emerald-200/70 dark:border-emerald-800/40 flex justify-between items-center gap-2 bg-emerald-50 dark:bg-emerald-900/20 flex-shrink-0">
+          <div className="min-w-0 flex-1">
+            <label className="text-[10px] text-emerald-600 font-bold mb-0.5 block uppercase tracking-wider">Connection Status</label>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+              <span
+                className="text-[12.5px] font-bold text-slate-700 dark:text-slate-200 truncate"
+                title={`Connected (API${gatewayPhone ? ` · ${gatewayPhone}` : ''})`}
+              >
                 Connected (API{gatewayPhone ? ` · ${gatewayPhone}` : ''})
               </span>
-                  </div>
-                </div>
-          <div className="flex items-center gap-1.5">
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
             {notifPermission !== 'granted' && typeof window !== 'undefined' && 'Notification' in window && (
               <button
                 onClick={async () => {
                   const p = await Notification.requestPermission();
                   setNotifPermission(p);
                 }}
-                className="text-[11px] bg-amber-100 text-amber-800 px-2.5 py-1.5 rounded-lg font-semibold hover:bg-amber-200 transition-colors"
+                className="text-[11px] bg-amber-100 text-amber-800 px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap hover:bg-amber-200 transition-colors"
                 title="Enable browser desktop notifications"
               >
                 Enable Alerts
@@ -957,13 +960,13 @@ export default function WhatsAppWebApiMessenger() {
             {isAdmin && (
               <button
                 onClick={handleResetConnection}
-                className="text-[11px] bg-white text-slate-500 px-3 py-1.5 rounded-lg shadow-sm border border-slate-200 hover:text-rose-500 hover:border-rose-200 transition-colors"
+                className="text-[11px] bg-white text-slate-500 px-2.5 py-1.5 rounded-lg shadow-sm border border-slate-200 whitespace-nowrap hover:text-rose-500 hover:border-rose-200 transition-colors"
               >
                 Reset
               </button>
             )}
-                </div>
-              </div>
+          </div>
+        </div>
 
         <div className="p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-shrink-0">
           <div className="relative group">

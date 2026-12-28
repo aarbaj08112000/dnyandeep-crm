@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Upload, Save, Loader2, Image as ImageIcon } from 'lucide-react';
+import { X, Upload, Save, Loader2, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useApp } from '@/context/AppContext';
 import PhoneInput from 'react-phone-input-2';
@@ -9,6 +9,7 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
   const { showToast, user: currentUser } = useApp();
   const isSuperAdmin = (currentUser?.role || '').toLowerCase().replace(/\s+/g, '_') === 'super_admin';
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const fileInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
@@ -194,7 +195,24 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
               {!user && (
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase mb-1">Password <span className="text-rose-500">*</span></label>
-                  <input required type="password" placeholder="Enter Password" className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} />
+                  <div className="relative">
+                    <input
+                      required
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Enter Password"
+                      className="w-full pl-4 pr-10 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                      value={formData.password}
+                      onChange={e => setFormData({...formData, password: e.target.value})}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(prev => !prev)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               )}
 

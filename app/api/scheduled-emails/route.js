@@ -34,7 +34,8 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const period = searchParams.get('period') || 'Total';
 
-    const userRole = (permissions[0].role || '').toString().toLowerCase();
+    const userRole = (permissions[0].role || '').toString().toLowerCase().replace(/\s+/g, '_');
+    const isAdmin = userRole === 'admin' || userRole === 'super_admin';
     let emailsQuery = `SELECT se.*, u.user_name as created_by_name, e.name as lead_name
        FROM scheduled_emails se
        LEFT JOIN user_master u ON se.created_by = u.user_id
@@ -42,9 +43,9 @@ export async function GET(req) {
        WHERE 1=1`;
     
     const queryParams = [];
-    if (userRole !== 'admin') {
-      emailsQuery += ` AND se.created_by = ?`;
-      queryParams.push(userId);
+    if (!isAdmin) {
+      emailsQuery += ` AND (se.created_by = ? OR e.assigned_to = ? OR e.added_by = ?)`;
+      queryParams.push(userId, userId, userId);
     }
     
     if (period === 'Today') {

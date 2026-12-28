@@ -29,14 +29,17 @@ export default function WhatsAppModal({ enquiry, onClose, onSaved }) {
 
     setSaving(true);
     try {
-      const response = await fetch(`/api/enquiries/${enquiry.enquiry_id}`, {
+      const isOpp = Boolean(enquiry?.isOpportunity || enquiry?.opportunity_id);
+      const recordId = isOpp ? (enquiry.opportunity_id || enquiry.id) : enquiry.enquiry_id;
+      const endpoint = isOpp ? `/api/opportunities/${recordId}` : `/api/enquiries/${recordId}`;
+
+      const response = await fetch(endpoint, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ whatsapp_number: waNumber }),
       });
 
       if (response.ok) {
-        
         try {
           await fetch('/api/whatsapp/contacts', {
             method: 'POST',
@@ -44,7 +47,7 @@ export default function WhatsAppModal({ enquiry, onClose, onSaved }) {
             body: JSON.stringify({ 
               name: enquiry.name, 
               phone: waNumber,
-              enquiry_id: enquiry.enquiry_id
+              enquiry_id: isOpp ? null : enquiry.enquiry_id
             })
           });
         } catch (e) {
@@ -52,8 +55,8 @@ export default function WhatsAppModal({ enquiry, onClose, onSaved }) {
         }
 
         showToast('WhatsApp number saved!', 'success');
-        onSaved();
-        onClose();
+        if (onSaved) onSaved();
+        if (onClose) onClose();
       } else {
         showToast('Failed to save WhatsApp number', 'error');
       }

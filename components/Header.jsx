@@ -132,39 +132,39 @@ export default function Header({ isCollapsed, setIsCollapsed, user }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0A0A0A] px-6 shadow-sm">
-        <div className="flex items-center gap-4">
+      <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#0A0A0A] px-3 sm:px-6 shadow-sm">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="rounded-lg p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition-colors cursor-pointer"
+            className="rounded-lg p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
           >
             <Menu className="w-6 h-6" />
           </button>
-          <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100 dark:text-slate-100 tracking-tight">
+          <h1 className="text-base sm:text-lg lg:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight whitespace-nowrap truncate">
             {getPageTitle()}
           </h1>
         </div>
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Search Bar */}
-          <div className="hidden lg:flex items-center gap-2 bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#27272A] px-3 py-1.5 rounded-xl text-slate-400 focus-within:border-blue-500 focus-within:bg-white dark:focus-within:bg-[#1A1A1A] transition-all">
-            <Search className="w-4 h-4" />
+          <div className="hidden 2xl:flex items-center gap-2 bg-slate-50 dark:bg-[#121212] border border-slate-200 dark:border-[#27272A] px-3 py-1.5 rounded-xl text-slate-400 focus-within:border-blue-500 focus-within:bg-white dark:focus-within:bg-[#1A1A1A] transition-all">
+            <Search className="w-4 h-4 shrink-0" />
             <input
               type="text"
               placeholder="Search..."
-              className="bg-transparent border-none outline-none text-sm text-slate-600 dark:text-slate-300 w-48"
+              className="bg-transparent border-none outline-none text-sm text-slate-600 dark:text-slate-300 w-40"
             />
           </div>
 
-          <div className="flex items-center gap-3 border-l border-slate-200 dark:border-[#27272A] pl-6">
+          <div className="flex items-center gap-2 sm:gap-2.5 lg:border-l border-slate-200 dark:border-[#27272A] lg:pl-4">
             <button
               type="button"
               onClick={() => { showLoader(false); setIsPlannedOpen(true); }}
               title="Today's Planned Activities"
-              className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#121212] hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+              className="relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#121212] hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <CalendarClock className="w-4 h-4 text-indigo-600" />
-              <span className="hidden md:inline">Planned Activity</span>
+              <CalendarClock className="w-4 h-4 text-indigo-600 shrink-0" />
+              <span className="hidden lg:inline">Planned Activity</span>
               {plannedCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold leading-none">
                   {plannedCount}
@@ -176,10 +176,10 @@ export default function Header({ isCollapsed, setIsCollapsed, user }) {
               type="button"
               onClick={() => { showLoader(false); setIsDuePaymentsOpen(true); }}
               title="Upcoming Due Payments"
-              className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#121212] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+              className="relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#121212] hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <IndianRupee className="w-4 h-4 text-rose-600" />
-              <span className="hidden md:inline">Due Payments</span>
+              <IndianRupee className="w-4 h-4 text-rose-600 shrink-0" />
+              <span className="hidden lg:inline">Due Payments</span>
               {dueCount > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none">
                   {dueCount}
@@ -198,13 +198,13 @@ export default function Header({ isCollapsed, setIsCollapsed, user }) {
                 <button
                   onClick={() => setMobileModalOpen(true)}
                   title="Bind your mobile phone via QR for SIM calling"
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#121212] hover:bg-slate-100 dark:hover:bg-[#1E1E22] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-slate-50 dark:bg-[#121212] hover:bg-slate-100 dark:hover:bg-[#1E1E22] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Smartphone className="w-4 h-4 text-blue-600" />
-                  <span className="hidden sm:inline">
+                  <Smartphone className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span className="hidden xl:inline">
                     {mobileDevices.length > 0 ? `SIM Bound (${mobileDevices.length})` : 'Bind Phone (QR)'}
                   </span>
-                  <span className={`w-2 h-2 rounded-full ${mobileDevices.length > 0 ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${mobileDevices.length > 0 ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                 </button>
               );
             })()}
@@ -269,10 +269,10 @@ export default function Header({ isCollapsed, setIsCollapsed, user }) {
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-3 pl-2 cursor-pointer group"
+                className="flex items-center gap-2.5 pl-1 sm:pl-2 cursor-pointer group shrink-0"
               >
-                <div className="text-right hidden sm:block">
-                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100 dark:text-slate-100 leading-none group-hover:text-blue-600 transition-colors">
+                <div className="text-right hidden md:block whitespace-nowrap">
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-none group-hover:text-blue-600 transition-colors">
                     {user?.name || 'Loading...'}
                   </p>
                   <p className="text-[10px] font-medium text-slate-400 mt-1 uppercase tracking-wider">
