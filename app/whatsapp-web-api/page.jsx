@@ -226,8 +226,9 @@ export default function WhatsAppWebApiMessenger() {
 
   useEffect(() => {
     if (!hasGatewayAccess) return;
-    const intervalMs = status === 'Connected' ? 15000 : 3000;
+    const intervalMs = status === 'Connected' ? 30000 : 10000;
     const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       fetchGatewayStatus(false);
     }, intervalMs);
     return () => clearInterval(timer);
@@ -238,114 +239,134 @@ export default function WhatsAppWebApiMessenger() {
     if (!hasGatewayAccess || !gatewayConfig?.configured) return;
     const es = new EventSource('/api/whatsapp-gateway/events');
 
+    const handleSseEvent = (evType, rawData) => {
+      if (!evType) return;
+      if (evType === 'connection.update') {
+        const d = rawData || {};
+        if (d.status === 'connected') {
+          setStatus('Connected');
+          setQrDataUrl(null);
+          if (d.phone) setGatewayPhone(d.phone);
+        } else if (d.status === 'qr' && d.qr) {
+          setStatus('QR Code Required');
+          setQrDataUrl(d.qr);
+        } else if (d.status === 'disconnected') {
+          setStatus('Not Connected');
+          setQrDataUrl(null);
+        }
+      } else if (evType === 'message.new' && rawData) {
+        const d = rawData;
+        const evJid = d.jid || d.chat_jid || d.remoteJid || '';
+        const evPhone = normalizePhone(evJid.split('@')[0]).slice(-10);
+        const msgId = d.mid || d.id || `${d.ts || Date.now()}`;
+        const msgBody = d.text ?? d.body ?? '';
+        const matchedContact = conversationsRef.current.find(
+          (c) => (evJid && c.jid === evJid) || (evPhone && normalizePhone(c.phone).slice(-10) === evPhone)
+        ) || null;
+        setConversations((prev) =>
+          prev.map((c) => {
+            const cPhone = normalizePhone(c.phone).slice(-10);
+            const isMatch = (evJid && c.jid === evJid) || (Boolean(evPhone) && Boolean(cPhone) && cPhone === evPhone);
+            if (!isMatch) return c;
+            const isCurrent = activeChatIdRef.current === c.id;
+            const exists = (c.messages || []).some((m) => (m._serialized || m.id) === msgId);
+            const newMsg = {
+              id: msgId,
+              _serialized: msgId,
+              body: msgBody,
+              fromMe: d.direction === 'out' || Boolean(d.fromMe),
+              timestamp: d.ts || Math.floor(Date.now() / 1000),
+              type: d.messageType || 'chat',
+              hasMedia: ['image', 'video', 'document', 'ptt', 'sticker'].includes(d.messageType),
+              ack: d.direction === 'out' || d.fromMe ? 1 : 0,
+              reactions: [],
+            };
+            return {
+              ...c,
+              messages: exists ? c.messages : [...(c.messages || []), newMsg],
+              lastMessage: msgBody || `[${d.messageType || 'media'}]`,
+              timestamp: formatShortTime((d.ts || Math.floor(Date.now() / 1000)) * 1000),
+              unreadCount: isCurrent || d.direction === 'out' || d.fromMe ? c.unreadCount : (c.unreadCount || 0) + 1,
+            };
+          })
+        );
+
+        // Browser push notification for incoming messages when tab is hidden or another chat is open
+        if (
+          d.direction === 'in' &&
+          typeof window !== 'undefined' &&
+          'Notification' in window &&
+          Notification.permission === 'granted' &&
+          (document.hidden || !matchedContact || activeChatIdRef.current !== matchedContact.id)
+        ) {
+          const title = matchedContact?.name || matchedContact?.phone || evJid.split('@')[0] || 'New WhatsApp Message';
+          const body = msgBody || `Sent a ${d.messageType || 'media'} message`;
+          const n = new Notification(title, {
+            body,
+            icon: '/favicon.ico',
+            tag: evPhone || evJid || 'wa-msg',
+          });
+          n.onclick = () => {
+            window.focus();
+            if (matchedContact) setActiveChatId(matchedContact.id);
+            n.close();
+          };
+        }
+      } else if (evType === 'message.reaction' && rawData) {
+        const { message_id, reactions } = rawData;
+        setConversations((prev) =>
+          prev.map((c) => ({
+            ...c,
+            messages: (c.messages || []).map((m) =>
+              (m._serialized || m.id) === message_id
+                ? { ...m, reactions: (reactions || []).map((r) => ({ emoji: r.emoji, senderId: r.sender, fromMe: r.sender === 'me' })) }
+                : m
+            ),
+          }))
+        );
+      } else if (evType === 'message.receipt' && rawData) {
+        const { message_id, status: rStatus } = rawData;
+        const ackVal = rStatus === 'read' || rStatus === 'played' ? 3 : rStatus === 'delivered' ? 2 : 1;
+        setConversations((prev) =>
+          prev.map((c) => ({
+            ...c,
+            messages: (c.messages || []).map((m) =>
+              (m._serialized || m.id) === message_id ? { ...m, ack: Math.max(m.ack || 0, ackVal) } : m
+            ),
+          }))
+        );
+      } else if (evType === 'message.deleted' && rawData) {
+        const { message_id } = rawData;
+        setConversations((prev) =>
+          prev.map((c) => ({
+            ...c,
+            messages: (c.messages || []).map((m) =>
+              (m._serialized || m.id) === message_id ? { ...m, isDeleted: true, body: '' } : m
+            ),
+          }))
+        );
+      }
+    };
+
     es.onmessage = (evt) => {
       try {
         const ev = JSON.parse(evt.data);
-        if (ev.type === 'connection.update') {
-          const d = ev.data || {};
-          if (d.status === 'connected') {
-            setStatus('Connected');
-            setQrDataUrl(null);
-            if (d.phone) setGatewayPhone(d.phone);
-          } else if (d.status === 'qr' && d.qr) {
-            setStatus('QR Code Required');
-            setQrDataUrl(d.qr);
-          } else if (d.status === 'disconnected') {
-            setStatus('Not Connected');
-            setQrDataUrl(null);
-          }
-        } else if (ev.type === 'message.new' && ev.data) {
-          const d = ev.data;
-          const evPhone = normalizePhone((d.jid || '').split('@')[0]).slice(-10);
-          const matchedContact = conversationsRef.current.find(
-            (c) => normalizePhone(c.phone).slice(-10) === evPhone
-          ) || null;
-          setConversations((prev) =>
-            prev.map((c) => {
-              const cPhone = normalizePhone(c.phone).slice(-10);
-              if (!cPhone || cPhone !== evPhone) return c;
-              const isCurrent = activeChatIdRef.current === c.id;
-              const exists = (c.messages || []).some((m) => (m._serialized || m.id) === d.mid);
-              const newMsg = {
-                id: d.mid,
-                _serialized: d.mid,
-                body: d.text || '',
-                fromMe: d.direction === 'out',
-                timestamp: d.ts || Math.floor(Date.now() / 1000),
-                type: d.messageType || 'chat',
-                hasMedia: ['image', 'video', 'document', 'ptt', 'sticker'].includes(d.messageType),
-                ack: d.direction === 'out' ? 1 : 0,
-                reactions: [],
-              };
-              return {
-                ...c,
-                messages: exists ? c.messages : [...(c.messages || []), newMsg],
-                lastMessage: d.text || `[${d.messageType || 'media'}]`,
-                timestamp: formatShortTime((d.ts || Math.floor(Date.now() / 1000)) * 1000),
-                unreadCount: isCurrent || d.direction === 'out' ? c.unreadCount : (c.unreadCount || 0) + 1,
-              };
-            })
-          );
-
-          // Browser push notification for incoming messages when tab is hidden or another chat is open
-          if (
-            d.direction === 'in' &&
-            typeof window !== 'undefined' &&
-            'Notification' in window &&
-            Notification.permission === 'granted' &&
-            (document.hidden || !matchedContact || activeChatIdRef.current !== matchedContact.id)
-          ) {
-            const title = matchedContact?.name || matchedContact?.phone || d.jid?.split('@')[0] || 'New WhatsApp Message';
-            const body = d.text || `Sent a ${d.messageType || 'media'} message`;
-            const n = new Notification(title, {
-              body,
-              icon: '/favicon.ico',
-              tag: evPhone || 'wa-msg',
-            });
-            n.onclick = () => {
-              window.focus();
-              if (matchedContact) setActiveChatId(matchedContact.id);
-              n.close();
-            };
-          }
-        } else if (ev.type === 'message.reaction' && ev.data) {
-          const { message_id, reactions } = ev.data;
-          setConversations((prev) =>
-            prev.map((c) => ({
-              ...c,
-              messages: (c.messages || []).map((m) =>
-                (m._serialized || m.id) === message_id
-                  ? { ...m, reactions: (reactions || []).map((r) => ({ emoji: r.emoji, senderId: r.sender, fromMe: r.sender === 'me' })) }
-                  : m
-              ),
-            }))
-          );
-        } else if (ev.type === 'message.receipt' && ev.data) {
-          const { message_id, status: rStatus } = ev.data;
-          const ackVal = rStatus === 'read' || rStatus === 'played' ? 3 : rStatus === 'delivered' ? 2 : 1;
-          setConversations((prev) =>
-            prev.map((c) => ({
-              ...c,
-              messages: (c.messages || []).map((m) =>
-                (m._serialized || m.id) === message_id ? { ...m, ack: Math.max(m.ack || 0, ackVal) } : m
-              ),
-            }))
-          );
-        } else if (ev.type === 'message.deleted' && ev.data) {
-          const { message_id } = ev.data;
-          setConversations((prev) =>
-            prev.map((c) => ({
-              ...c,
-              messages: (c.messages || []).map((m) =>
-                (m._serialized || m.id) === message_id ? { ...m, isDeleted: true, body: '' } : m
-              ),
-            }))
-          );
-        }
+        handleSseEvent(ev.type, ev.data);
       } catch {
         // ignore parse errors
       }
     };
+
+    ['connection.update', 'message.new', 'message.reaction', 'message.receipt', 'message.deleted'].forEach((eventName) => {
+      es.addEventListener(eventName, (evt) => {
+        try {
+          const parsed = JSON.parse(evt.data);
+          handleSseEvent(eventName, parsed?.data ?? parsed);
+        } catch {
+          // ignore parse errors
+        }
+      });
+    });
 
     return () => es.close();
   }, [gatewayConfig?.configured]);
@@ -550,7 +571,10 @@ export default function WhatsAppWebApiMessenger() {
 
   useEffect(() => {
     syncChatsAndContacts();
-    const timer = setInterval(syncChatsAndContacts, 3000);
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      syncChatsAndContacts();
+    }, 30000);
     return () => clearInterval(timer);
   }, [syncChatsAndContacts]);
 
@@ -610,7 +634,10 @@ export default function WhatsAppWebApiMessenger() {
   useEffect(() => {
     if (!activeContact || status !== 'Connected') return;
     fetchMessages(activeContact, true);
-    const timer = setInterval(() => fetchMessages(activeContact, false), 3000);
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchMessages(activeContact, false);
+    }, 5000);
     return () => clearInterval(timer);
   }, [activeChatId, status]); // eslint-disable-line react-hooks/exhaustive-deps
 

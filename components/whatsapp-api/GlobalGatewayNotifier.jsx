@@ -12,10 +12,9 @@ export default function GlobalGatewayNotifier() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, permissions } = useApp();
-  const prevUnreadRef = useRef(new Map());
-  const initializedRef = useRef(false);
+  const contactsCacheRef = useRef({ map: new Map(), fetchedAt: 0 });
 
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || (user?.role || '').toLowerCase().replace(/\s+/g, '_') === 'super_admin';
   const hasGatewayAccess =
     Boolean(user) &&
     (isAdmin ||
@@ -24,69 +23,79 @@ export default function GlobalGatewayNotifier() {
 
   useEffect(() => {
     if (!hasGatewayAccess || pathname === '/whatsapp-web-api') {
-      initializedRef.current = false;
       return;
     }
 
-    const poll = async () => {
-      if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
-        return;
+    const loadContactsMap = async () => {
+      const now = Date.now();
+      if (contactsCacheRef.current.fetchedAt > 0 && now - contactsCacheRef.current.fetchedAt < 300000) {
+        return contactsCacheRef.current.map;
       }
       try {
-        const [contactsRes, chatsRes] = await Promise.all([
-          fetch('/api/whatsapp/contacts', { cache: 'no-store' }),
-          fetch('/api/whatsapp-gateway/chats', { cache: 'no-store' }),
-        ]);
-        if (!contactsRes.ok || !chatsRes.ok) return;
-
-        const contactsJson = await contactsRes.json();
+        const res = await fetch('/api/whatsapp/contacts', { cache: 'no-store' });
+        if (!res.ok) return contactsCacheRef.current.map;
+        const contactsJson = await res.json();
         const crmContacts = Array.isArray(contactsJson) ? contactsJson : (contactsJson?.contacts || []);
-        const chatsJson = await chatsRes.json();
-        if (!chatsJson?.success || !Array.isArray(chatsJson.data)) return;
-
         const byPhone = new Map();
         for (const c of crmContacts) {
           const k = normalizePhone(c.phone).slice(-10);
           if (k) byPhone.set(k, c);
         }
-
-        const nextMap = new Map();
-        for (const gc of chatsJson.data) {
-          const pNorm = normalizePhone((gc.chat_jid || '').split('@')[0]).slice(-10);
-          const contact = byPhone.get(pNorm);
-          if (!contact) continue;
-
-          const unread = Number(gc.unread_count || 0);
-          nextMap.set(contact.id, unread);
-
-          if (initializedRef.current) {
-            const prevUnread = prevUnreadRef.current.get(contact.id) || 0;
-            if (unread > prevUnread) {
-              const n = new Notification(contact.name || contact.phone || 'New WhatsApp Message', {
-                body: gc.last_message_text || 'New message received',
-                tag: `wa-${contact.id}`,
-              });
-              n.onclick = () => {
-                window.focus();
-                router.push('/whatsapp-web-api');
-                n.close();
-              };
-            }
-          }
-        }
-
-        prevUnreadRef.current = nextMap;
-        initializedRef.current = true;
+        contactsCacheRef.current = { map: byPhone, fetchedAt: now };
+        return byPhone;
       } catch {
-        // ignore transient polling errors
+        return contactsCacheRef.current.map;
       }
     };
 
-    poll();
-    const timer = setInterval(poll, 5000);
-    return () => clearInterval(timer);
+    const es = new EventSource('/api/whatsapp-gateway/events');
+
+    const handleMessageEvent = async (d) => {
+      if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') {
+        return;
+      }
+      if (!d || d.direction !== 'in') return;
+      const evJid = d.jid || d.chat_jid || d.remoteJid || '';
+      const byPhone = await loadContactsMap();
+      const pNorm = normalizePhone(evJid.split('@')[0]).slice(-10);
+      const contact = pNorm ? byPhone.get(pNorm) : null;
+      const title = contact?.name || contact?.phone || (evJid ? evJid.split('@')[0] : 'New WhatsApp Message');
+
+      const n = new Notification(title, {
+        body: d.text ?? d.body ?? `[${d.messageType || 'media'}]`,
+        tag: `wa-${contact?.id || evJid || d.mid || d.id || Date.now()}`,
+      });
+      n.onclick = () => {
+        window.focus();
+        router.push('/whatsapp-web-api');
+        n.close();
+      };
+    };
+
+    es.onmessage = async (evt) => {
+      try {
+        const ev = JSON.parse(evt.data);
+        if (ev?.type === 'message.new' && ev.data) {
+          await handleMessageEvent(ev.data);
+        }
+      } catch {
+        // ignore malformed SSE payloads
+      }
+    };
+
+    es.addEventListener('message.new', async (evt) => {
+      try {
+        const parsed = JSON.parse(evt.data);
+        await handleMessageEvent(parsed?.data ?? parsed);
+      } catch {
+        // ignore malformed SSE payloads
+      }
+    });
+
+    return () => {
+      es.close();
+    };
   }, [hasGatewayAccess, pathname, router]);
 
   return null;
 }
-
