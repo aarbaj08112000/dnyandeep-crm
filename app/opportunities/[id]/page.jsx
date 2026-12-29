@@ -50,7 +50,7 @@ function getStepIndex(status = '') {
 }
 
 export default function OpportunityDetailsPage() {
-  const { companySettings, user } = useApp();
+  const { companySettings, user, permissions } = useApp();
   const { makeCall, makeMobileCall, virtualCallingEnabled, mobileBridgeEnabled, mobileDevices, setMobileModalOpen } = useCalling();
 
   const handleSmartCall = () => {
@@ -77,10 +77,10 @@ export default function OpportunityDetailsPage() {
   const normalizedRole = String(user?.role || '').toLowerCase().trim().replace(/\s+/g, '_');
   const isSuperAdmin = normalizedRole === 'super_admin';
   const isAdmin = normalizedRole === 'admin' || isSuperAdmin;
-  const feePerm = user?.permissions?.find((p) => p.menu_name === 'Fee Management');
+  const feePerm = permissions?.find((p) => p.menu_name === 'Fee Management');
   const canViewFee = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_view) : isAdmin);
-  const canAddFeePayment = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_create) : isAdmin);
-  const canEditFeeConfig = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_edit) : isAdmin);
+  const canAddFeePayment = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_add ?? feePerm.can_create) : isAdmin);
+  const canEditFeeConfig = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_update ?? feePerm.can_edit) : isAdmin);
 
   const TABS = useMemo(() => {
     const base = [{ id: 'activities', label: 'Activities' }];

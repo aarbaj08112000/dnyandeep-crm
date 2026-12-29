@@ -160,7 +160,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, user, permissions
   }
 
   // Hide sidebar on public pages
-  if (pathname === '/login' || pathname === '/about' || pathname === '/privacy-policy' || pathname === '/terms') return null;
+  if (pathname === '/login' || pathname?.startsWith('/forgot-password') || pathname === '/about' || pathname === '/privacy-policy' || pathname === '/terms') return null;
 
   return (
     <>

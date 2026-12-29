@@ -19,7 +19,7 @@ export default function ClientLayout({ children }) {
 
   const { user, permissions } = useApp();
   const pathname = usePathname();
-  const isLoginPage = pathname === '/login' || pathname === '/about' || pathname === '/privacy-policy' || pathname === '/terms';
+  const isLoginPage = pathname === '/login' || pathname?.startsWith('/forgot-password') || pathname === '/about' || pathname === '/privacy-policy' || pathname === '/terms';
 
   useEffect(() => {
     setMounted(true);

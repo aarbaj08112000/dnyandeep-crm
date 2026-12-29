@@ -39,15 +39,24 @@ export async function GET(request) {
            ORDER BY sequence ASC`
         );
         permissions = allMenus;
-      } else if (user.role_id) {
-        const [perms] = await pool.query(
-          `SELECT p.*, m.name as menu_name, m.path as menu_path, m.icon as menu_icon, m.group_name as menu_group, m.sequence
-           FROM role_permissions p 
-           JOIN menus m ON p.menu_id = m.id 
-           WHERE p.role_id = ? AND m.status = 'Active' AND COALESCE(m.show_in_role_access, 1) = 1 ORDER BY m.sequence ASC`,
-          [user.role_id]
-        );
-        permissions = perms;
+      } else {
+        let effectiveRoleId = user.role_id;
+        if (!effectiveRoleId && userRole) {
+          const [roleRows] = await pool.query('SELECT id FROM roles WHERE LOWER(name) = LOWER(?) LIMIT 1', [userRole]);
+          if (roleRows.length > 0) {
+            effectiveRoleId = roleRows[0].id;
+          }
+        }
+        if (effectiveRoleId) {
+          const [perms] = await pool.query(
+            `SELECT p.*, m.name as menu_name, m.path as menu_path, m.icon as menu_icon, m.group_name as menu_group, m.sequence
+             FROM role_permissions p 
+             JOIN menus m ON p.menu_id = m.id 
+             WHERE p.role_id = ? AND m.status = 'Active' AND COALESCE(m.show_in_role_access, 1) = 1 ORDER BY m.sequence ASC`,
+            [effectiveRoleId]
+          );
+          permissions = perms;
+        }
       }
     }
 

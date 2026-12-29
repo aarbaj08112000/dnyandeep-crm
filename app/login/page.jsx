@@ -28,7 +28,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [showForgotModal, setShowForgotModal] = useState(false);
   const router = useRouter();
   const { showLoader, showToast, companySettings } = useApp();
 
@@ -174,7 +173,7 @@ export default function LoginPage() {
               </label>
               <button
                 type="button"
-                onClick={() => setShowForgotModal(true)}
+                onClick={() => router.push('/forgot-password')}
                 className="font-semibold text-violet-600 hover:text-violet-700 dark:text-violet-400 cursor-pointer"
               >
                 Forgot Password?
@@ -195,39 +194,6 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
-
-      {/* Forgot Password Modal */}
-      {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="w-full max-w-sm bg-slate-900 border border-white/10 rounded-3xl shadow-2xl p-8 relative animate-in zoom-in duration-300">
-            <button 
-              onClick={() => setShowForgotModal(false)}
-              className="absolute right-4 top-4 text-slate-500 hover:text-white transition-colors"
-            >
-              <X className="w-6 h-6" />
-            </button>
-            <div className="space-y-4 text-center">
-              <div className="w-16 h-16 bg-blue-600/10 text-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <Lock className="w-8 h-8" />
-              </div>
-              <h3 className="text-xl font-bold text-white">Reset Password</h3>
-              <p className="text-sm text-slate-400">
-                Please contact the system administrator to reset your password or recover your account.
-              </p>
-              <div className="pt-4">
-                <p className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">Support Email</p>
-                <p className="text-white font-medium">codecrafter.help@gmail.com</p>
-              </div>
-              <button
-                onClick={() => setShowForgotModal(false)}
-                className="w-full py-3 bg-slate-800 text-white font-bold rounded-xl hover:bg-slate-700 transition-all mt-4"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
