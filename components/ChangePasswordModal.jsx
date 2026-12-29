@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { X, KeyRound, Loader2, Save } from 'lucide-react';
+import { X, KeyRound, Loader2, Save, Eye, EyeOff } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 
 export default function ChangePasswordModal({ user, onClose }) {
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const { showToast } = useApp();
 
@@ -19,14 +20,8 @@ export default function ChangePasswordModal({ user, onClose }) {
       const response = await fetch(`/api/users/${user.user_id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          name: user.name,
-          email: user.email,
-          mobile: user.mobile,
-          role: user.role,
-          status: user.status,
-          image: user.image,
-          password: password 
+        body: JSON.stringify({
+          password,
         }),
       });
       
@@ -73,14 +68,25 @@ export default function ChangePasswordModal({ user, onClose }) {
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">
               New Password
             </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter new password"
-              className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all font-medium text-slate-700 dark:text-slate-200"
-              autoFocus
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter new password"
+                className="w-full pl-4 pr-11 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all font-medium text-slate-700 dark:text-slate-200"
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                title={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 dark:bg-slate-800/50 flex justify-end gap-3">

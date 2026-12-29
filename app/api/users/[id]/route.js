@@ -31,32 +31,80 @@ export async function PATCH(req, { params }) {
     const { id } = await params;
     const body = await req.json();
     const { name, email, mobile, role, status, image, password, sip_username, sip_password, calling_enabled, daily_report_enabled } = body;
-    let roleId = null;
-    if (role) {
-      const [roles] = await pool.query('SELECT id FROM roles WHERE LOWER(name) = LOWER(?)', [role]);
-      if (roles.length > 0) {
-        roleId = roles[0].id;
+
+    const updates = [];
+    const values = [];
+
+    if (name !== undefined) {
+      updates.push('user_name = ?');
+      values.push(name);
+    }
+    if (email !== undefined) {
+      updates.push('email = ?');
+      values.push(email);
+    }
+    if (mobile !== undefined) {
+      updates.push('mobile = ?');
+      values.push(mobile);
+    }
+    if (role !== undefined) {
+      let roleId = null;
+      if (role) {
+        const [roles] = await pool.query('SELECT id FROM roles WHERE LOWER(name) = LOWER(?)', [role]);
+        if (roles.length > 0) {
+          roleId = roles[0].id;
+        }
       }
+      updates.push('role = ?', 'role_id = ?');
+      values.push(role, roleId);
+    }
+    if (status !== undefined) {
+      const normalizedStatus =
+        status === 0 || status === '0' || status === false || String(status || '').toLowerCase() === 'inactive' ? 0 : 1;
+      updates.push('status = ?');
+      values.push(normalizedStatus);
+    }
+    if (image !== undefined) {
+      updates.push('image = ?');
+      values.push(image || null);
+    }
+    if (password !== undefined && String(password).trim() !== '') {
+      updates.push('password = ?');
+      values.push(password);
+    }
+    if (sip_username !== undefined) {
+      updates.push('sip_username = ?');
+      values.push(sip_username || null);
+    }
+    if (sip_password !== undefined) {
+      updates.push('sip_password = ?');
+      values.push(sip_password || null);
+    }
+    if (calling_enabled !== undefined) {
+      updates.push('calling_enabled = ?');
+      values.push(calling_enabled ? 1 : 0);
+    }
+    if (daily_report_enabled !== undefined) {
+      updates.push('daily_report_enabled = ?');
+      values.push(daily_report_enabled ? 1 : 0);
     }
 
-    if (password && password.trim() !== '') {
-      await pool.query(
-        'UPDATE user_master SET user_name = ?, email = ?, mobile = ?, role = ?, role_id = ?, status = ?, image = ?, password = ?, sip_username = ?, sip_password = ?, calling_enabled = ?, daily_report_enabled = ? WHERE user_id = ?',
-        [name, email, mobile, role, roleId, status, image || null, password, sip_username || null, sip_password || null, calling_enabled ? 1 : 0, daily_report_enabled ? 1 : 0, id]
-      );
-    } else {
-      await pool.query(
-        'UPDATE user_master SET user_name = ?, email = ?, mobile = ?, role = ?, role_id = ?, status = ?, image = ?, sip_username = ?, sip_password = ?, calling_enabled = ?, daily_report_enabled = ? WHERE user_id = ?',
-        [name, email, mobile, role, roleId, status, image || null, sip_username || null, sip_password || null, calling_enabled ? 1 : 0, daily_report_enabled ? 1 : 0, id]
-      );
+    if (updates.length === 0) {
+      return NextResponse.json({ error: 'No fields provided to update' }, { status: 400 });
     }
+
+    values.push(id);
+    await pool.query(`UPDATE user_master SET ${updates.join(', ')} WHERE user_id = ?`, values);
 
     await logActivity({
       req,
-      action: 'Update User',
+      action: updates.length === 1 && updates[0] === 'password = ?' ? 'Change Password' : 'Update User',
       module: 'User Management',
       recordId: id,
-      description: `Updated details for user ${name || email}`
+      description:
+        updates.length === 1 && updates[0] === 'password = ?'
+          ? `Changed password for user #${id}`
+          : `Updated details for user ${name || email || `#${id}`}`
     });
 
     return NextResponse.json({ message: 'User updated successfully' });

@@ -39,7 +39,10 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
         mobile: user.mobile || '',
         password: '', // don't pre-fill password usually
         role: user.role || 'user',
-        status: user.status === undefined ? 1 : user.status,
+        status:
+          user.status === 0 || user.status === '0' || user.status === false || String(user.status || '').toLowerCase() === 'inactive'
+            ? 0
+            : 1,
         image: user.image || '',
         emailVerified: true,
         sip_username: user.sip_username || '',
