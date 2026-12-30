@@ -16,7 +16,6 @@ export default function CallSummaryModal() {
   const [addUnknownEnquiry, setAddUnknownEnquiry] = useState(false);
   const [enquiryDrawerData, setEnquiryDrawerData] = useState(null);
   const [saving, setSaving] = useState(false);
-  const lastLogKeyRef = useRef('');
 
   useEffect(() => {
     if (summaryModalData && summaryModalData.loadingLog) {
@@ -25,7 +24,7 @@ export default function CallSummaryModal() {
     }
   }, [summaryModalData?.loadingLog]);
 
-  const showSummary = Boolean(summaryModalData && pathname === '/list');
+  const showSummary = Boolean(summaryModalData && pathname !== '/login' && pathname !== '/forgot-password');
   if (!showSummary && !enquiryDrawerData) return null;
 
   const openEnquiryIfToggled = (summaryText = '') => {
