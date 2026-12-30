@@ -28,12 +28,16 @@ export default function ActivitiesTab({ lead }) {
     setViewerOpen(true);
   };
 
+  const recordId = lead?.isOpportunity ? (lead?.opportunity_id || lead?.id) : lead?.id;
+  const apiBase = lead?.isOpportunity
+    ? `/api/opportunities/${recordId}`
+    : `/api/enquiries/${recordId}`;
+
   const fetchActivities = async () => {
-    if (!lead?.id) return;
+    if (!recordId) return;
     setLoading(true);
     try {
-      // lead.id here corresponds to the enquiry_id
-      const res = await fetch(`/api/enquiries/${lead.id}/activities`);
+      const res = await fetch(`${apiBase}/activities`);
       if (res.ok) {
         const data = await res.json();
         setActivities(data || []);
@@ -46,9 +50,9 @@ export default function ActivitiesTab({ lead }) {
   };
 
   const fetchPlannedActivities = async () => {
-    if (!lead?.id) return;
+    if (!recordId) return;
     try {
-      const res = await fetch(`/api/enquiries/${lead.id}/planned-activities`);
+      const res = await fetch(`${apiBase}/planned-activities`);
       if (res.ok) {
         const data = await res.json();
         setPlannedActivities(data || []);
@@ -61,7 +65,7 @@ export default function ActivitiesTab({ lead }) {
   useEffect(() => {
     fetchActivities();
     fetchPlannedActivities();
-  }, [lead?.id]);
+  }, [recordId, lead?.isOpportunity]);
 
   const handlePlannedAction = (activityId, action) => {
     if (action === 'mark_done') {
@@ -85,7 +89,7 @@ export default function ActivitiesTab({ lead }) {
 
       data.files.forEach(f => formData.append('files', f));
 
-      await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
+      await fetch(`${apiBase}/planned-activities/${activityId}`, {
         method: 'PUT',
         body: formData
       });
@@ -113,11 +117,11 @@ export default function ActivitiesTab({ lead }) {
     setActionLoading(true);
     try {
       if (action === 'delete') {
-        await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
+        await fetch(`${apiBase}/planned-activities/${activityId}`, {
           method: 'DELETE'
         });
       } else {
-        await fetch(`/api/enquiries/${lead.id}/planned-activities/${activityId}`, {
+        await fetch(`${apiBase}/planned-activities/${activityId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action })
@@ -305,12 +309,37 @@ export default function ActivitiesTab({ lead }) {
                       <FileText className="w-3 h-3 text-blue-500" />
                     </div>
                     <div className="flex-1">
-                      <div className="text-[11px] text-slate-500 font-semibold mb-1">{displayDate}</div>
-                      <div className="text-[13px] text-slate-800 dark:text-slate-100 font-bold mb-3 flex items-center gap-1.5">
-                        {prefix}: "{pa.summary}" {pa.assigned_name && <span className="font-medium text-slate-500">for <span className="text-blue-600 font-bold">{pa.assigned_name}</span></span>}
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
+                        <span className="text-[11px] text-slate-500 font-semibold">{displayDate}</span>
+                        {pa.activity_type && (
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-[10px] font-bold uppercase tracking-wide">
+                            {pa.activity_type}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[13px] text-slate-800 dark:text-slate-100 font-bold mb-1.5 flex items-center gap-1.5 flex-wrap">
+                        {prefix}: &quot;{pa.summary}&quot; {pa.assigned_name && <span className="font-medium text-slate-500">for <span className="text-blue-600 font-bold">{pa.assigned_name}</span></span>}
                         <Info className="w-3.5 h-3.5 text-slate-400" />
                       </div>
-                      <div className="flex items-center gap-4 text-[11px] font-bold">
+                      {(() => {
+                        const cleanDesc = String(pa.description || '')
+                          .replace(/<[^>]*>/g, ' ')
+                          .replace(/&nbsp;/gi, ' ')
+                          .replace(/&amp;/gi, '&')
+                          .replace(/&lt;/gi, '<')
+                          .replace(/&gt;/gi, '>')
+                          .replace(/&quot;/gi, '"')
+                          .replace(/&#39;/gi, "'")
+                          .replace(/\s+/g, ' ')
+                          .trim();
+                        if (!cleanDesc) return null;
+                        return (
+                          <p className="text-xs text-slate-600 dark:text-slate-300 mb-2.5 leading-relaxed break-words">
+                            {cleanDesc}
+                          </p>
+                        );
+                      })()}
+                      <div className="flex items-center gap-4 text-[11px] font-bold mt-1">
                         <button onClick={() => handlePlannedAction(pa.id, 'mark_done')} className="flex items-center gap-1.5 text-slate-500 hover:text-emerald-600 transition-colors">
                           <Check className="w-3.5 h-3.5" />
                           Mark Done
