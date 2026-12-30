@@ -100,20 +100,37 @@ export async function PATCH(request) {
       id,
       userId,
       toNumber = '',
+      recordingUrl = '',
       callSummary = '',
       callInstructions = '',
       customerFeedback = '',
+      allowClear = false,
     } = body;
+
+    if (recordingUrl && (id || userId)) {
+      if (id) {
+        await pool.query('UPDATE call_logs SET recording_url = ? WHERE id = ?', [
+          String(recordingUrl),
+          id,
+        ]);
+      } else {
+        await pool.query(
+          'UPDATE call_logs SET recording_url = ? WHERE user_id = ? ORDER BY id DESC LIMIT 1',
+          [String(recordingUrl), parseInt(userId, 10) || 1]
+        );
+      }
+      return NextResponse.json({ success: true });
+    }
 
     const parts = [];
     if (callSummary.trim()) parts.push(callSummary.trim());
     if (callInstructions.trim()) parts.push(`Instructions: ${callInstructions.trim()}`);
     if (customerFeedback.trim()) parts.push(`Customer Feedback: ${customerFeedback.trim()}`);
-    if (parts.length === 0) {
+    if (parts.length === 0 && !allowClear) {
       return NextResponse.json({ success: true, skipped: true });
     }
 
-    const notesText = parts.join('\n');
+    const notesText = parts.length > 0 ? parts.join('\n') : null;
 
     try {
       await pool.query('ALTER TABLE call_logs ADD COLUMN call_notes TEXT NULL');

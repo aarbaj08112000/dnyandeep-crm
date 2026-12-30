@@ -55,6 +55,7 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
     reset,
     setValue,
     getValues,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
@@ -64,6 +65,7 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
       mobile: '',
       email: '',
       course_id: '',
+      fee_type: 'installment',
       fee_discount: '',
       fee_note: '',
       type: 'Other',
@@ -74,6 +76,15 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
       comment: '',
     },
   });
+
+  const selectedCourseId = watch('course_id');
+  const selectedFeeType = watch('fee_type') || 'installment';
+  const enteredDiscount = Math.max(0, Number(watch('fee_discount') || 0) || 0);
+  const selectedCourseObj = courses.find((c) => String(c.course_id) === String(selectedCourseId));
+  const oneTimeCourseFee = Number(selectedCourseObj?.one_time_fee ?? selectedCourseObj?.fees ?? 0);
+  const installmentCourseFee = Number(selectedCourseObj?.installment_fee ?? selectedCourseObj?.fees ?? 0);
+  const activeBaseFee = selectedFeeType === 'one_time' ? oneTimeCourseFee : installmentCourseFee;
+  const activeFinalFee = Math.max(0, activeBaseFee - enteredDiscount);
 
   useEffect(() => {
     setMounted(true);
@@ -248,7 +259,7 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
                       <option key={c.course_id} value={String(c.course_id)}>
                         {c.course_name}
                         {c.batch ? ` (${c.batch})` : ''}
-                        {c.fees ? ` — ₹${Number(c.fees).toLocaleString('en-IN')}` : ''}
+                        {` — One-Time: ₹${Number(c.one_time_fee ?? c.fees ?? 0).toLocaleString('en-IN')} | Installment: ₹${Number(c.installment_fee ?? c.fees ?? 0).toLocaleString('en-IN')}`}
                       </option>
                     ))}
                   </select>
@@ -258,6 +269,56 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
                   <p className="text-[11px] text-rose-500 font-semibold">{errors.course_id.message}</p>
                 )}
               </div>
+
+              {selectedCourseObj && (
+                <div className="sm:col-span-2 space-y-2.5">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>
+                      Fee Payment Plan <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setValue('fee_type', 'one_time')}
+                        className={cn(
+                          'px-3 py-2 rounded-lg border text-xs font-semibold text-left transition-all cursor-pointer',
+                          selectedFeeType === 'one_time'
+                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-600/20'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+                        )}
+                      >
+                        <div>One-Time Fee</div>
+                        <div className="text-[11px] font-bold mt-0.5">₹{oneTimeCourseFee.toLocaleString('en-IN')}</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setValue('fee_type', 'installment')}
+                        className={cn(
+                          'px-3 py-2 rounded-lg border text-xs font-semibold text-left transition-all cursor-pointer',
+                          selectedFeeType === 'installment'
+                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-600/20'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+                        )}
+                      >
+                        <div>Installment Fee</div>
+                        <div className="text-[11px] font-bold mt-0.5">₹{installmentCourseFee.toLocaleString('en-IN')}</div>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap gap-3">
+                    <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                      {selectedCourseObj.course_name} ({selectedFeeType === 'one_time' ? 'One-Time' : 'Installment'})
+                    </span>
+                    <span>Fee: ₹{activeBaseFee.toLocaleString('en-IN')}</span>
+                    {enteredDiscount > 0 && (
+                      <>
+                        <span className="text-amber-600 font-semibold">Discount: -₹{enteredDiscount.toLocaleString('en-IN')}</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 font-bold">Final: ₹{activeFinalFee.toLocaleString('en-IN')}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Discount & Fee Note */}
               <div className="space-y-1.5">

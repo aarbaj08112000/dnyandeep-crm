@@ -559,7 +559,7 @@ export default function ListPage() {
                           onClick={() => setPreviewEnquiry(item)}
                           className="text-[11px] font-semibold text-[var(--color-blue-600)] cursor-pointer"
                         >
-                          {formatLeadCode(item.enquiry_id, companySettings?.company_name)}
+                          {formatLeadCode(item.enquiry_id, item.added_date, companySettings)}
                         </button>
                         <div className="flex items-center gap-1.5">
                           <span
@@ -628,16 +628,18 @@ export default function ListPage() {
                                 >
                                   <Pencil className="w-3.5 h-3.5 text-slate-500" /> Edit Details
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setConvertEnquiry(item);
-                                    setOpenActionId(null);
-                                  }}
-                                  className="w-full px-3 py-2 text-left flex items-center gap-2 whitespace-nowrap text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
-                                >
-                                  <Target className="w-3.5 h-3.5 shrink-0" /> Convert to Opportunity
-                                </button>
+                                {String(item.status || '').toLowerCase() !== 'converted' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConvertEnquiry(item);
+                                      setOpenActionId(null);
+                                    }}
+                                    className="w-full px-3 py-2 text-left flex items-center gap-2 whitespace-nowrap text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
+                                  >
+                                    <Target className="w-3.5 h-3.5 shrink-0" /> Convert to Opportunity
+                                  </button>
+                                )}
                                 {item.email && (
                                   <>
                                     <button
@@ -1029,12 +1031,14 @@ export default function ListPage() {
                               >
                                 <Pencil className="w-4 h-4" /> Edit Details
                               </button>
-                              <button
-                                onClick={() => { setOpenActionId(null); setConvertEnquiry(enquiry); }}
-                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
-                              >
-                                <Target className="w-4 h-4 shrink-0" /> Convert to Opportunity
-                              </button>
+                              {String(enquiry.status || '').toLowerCase() !== 'converted' && (
+                                <button
+                                  onClick={() => { setOpenActionId(null); setConvertEnquiry(enquiry); }}
+                                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors"
+                                >
+                                  <Target className="w-4 h-4 shrink-0" /> Convert to Opportunity
+                                </button>
+                              )}
                               {enquiry.email && (
                                 <>
                                   <button

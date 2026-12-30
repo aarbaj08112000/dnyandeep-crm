@@ -46,16 +46,28 @@ export async function PATCH(req, { params }) {
     const userId = await getUserIdFromReq(req);
     const data = await req.json();
 
-    const { course_name, batch, mode, start_date, end_date, fees, description } = data;
+    const { course_name, batch, mode, start_date, end_date, fees, one_time_fee, installment_fee, description } = data;
     if (!course_name || !String(course_name).trim()) {
       return NextResponse.json({ error: 'Course name is required' }, { status: 400 });
     }
 
-    const numericFees = fees !== undefined && fees !== '' && fees !== null ? Number(fees) : 0;
+    const oneTimeVal = one_time_fee !== undefined && one_time_fee !== '' && one_time_fee !== null
+      ? Number(one_time_fee)
+      : (fees !== undefined && fees !== '' && fees !== null ? Number(fees) : NaN);
+    const installmentVal = installment_fee !== undefined && installment_fee !== '' && installment_fee !== null
+      ? Number(installment_fee)
+      : (fees !== undefined && fees !== '' && fees !== null ? Number(fees) : NaN);
+
+    if (Number.isNaN(oneTimeVal) || oneTimeVal < 0) {
+      return NextResponse.json({ error: 'Valid One-Time Fee is required' }, { status: 400 });
+    }
+    if (Number.isNaN(installmentVal) || installmentVal < 0) {
+      return NextResponse.json({ error: 'Valid Installment Fee is required' }, { status: 400 });
+    }
 
     await pool.query(
       `UPDATE courses
-       SET course_name = ?, batch = ?, mode = ?, start_date = ?, end_date = ?, fees = ?, description = ?, updated_by = ?, updated_date = NOW()
+       SET course_name = ?, batch = ?, mode = ?, start_date = ?, end_date = ?, fees = ?, one_time_fee = ?, installment_fee = ?, description = ?, updated_by = ?, updated_date = NOW()
        WHERE course_id = ?`,
       [
         String(course_name).trim(),
@@ -63,7 +75,9 @@ export async function PATCH(req, { params }) {
         mode || 'Online',
         start_date || null,
         end_date || null,
-        Number.isNaN(numericFees) ? 0 : numericFees,
+        oneTimeVal,
+        oneTimeVal,
+        installmentVal,
         description ? String(description).trim() : null,
         userId,
         id,

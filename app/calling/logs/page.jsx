@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
-import { Phone, PhoneIncoming, PhoneOutgoing, Clock, Loader2, Play, AlertCircle, Filter, X, Download, UserPlus } from 'lucide-react';
+import { Phone, PhoneIncoming, PhoneOutgoing, Clock, Loader2, Play, AlertCircle, Filter, X, Download, UserPlus, Pencil, Save, FileText } from 'lucide-react';
 import { Card, CardContent } from '@/components/Card';
 import { formatLeadCode } from '@/lib/utils';
 import { useApp } from '@/context/AppContext';
@@ -11,13 +11,16 @@ import LeadPreviewDrawer from '@/components/LeadPreviewDrawer';
 import AddEnquiryDrawer from '@/components/AddEnquiryDrawer';
 
 export default function CallLogsPage() {
-  const { companySettings } = useApp();
+  const { companySettings, showToast } = useApp();
   const [logs, setLogs] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
   const [addEnquiryCall, setAddEnquiryCall] = useState(null);
+  const [editingSummaryLog, setEditingSummaryLog] = useState(null);
+  const [summaryText, setSummaryText] = useState('');
+  const [savingSummary, setSavingSummary] = useState(false);
   const [filters, setFilters] = useState({
     startDate: '',
     endDate: '',
@@ -387,8 +390,24 @@ export default function CallLogsPage() {
                         {formatDuration(log.duration_seconds)}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-xs text-slate-600 dark:text-slate-300 max-w-xs whitespace-pre-line">
-                      {log.call_notes ? log.call_notes : <span className="text-slate-400">-</span>}
+                    <td className="px-6 py-4 text-xs text-slate-600 dark:text-slate-300 max-w-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="whitespace-pre-line break-words flex-1">
+                          {log.call_notes ? log.call_notes : <span className="text-slate-400">-</span>}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingSummaryLog(log);
+                            setSummaryText(log.call_notes || '');
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 shrink-0 transition-colors cursor-pointer"
+                          title="Edit Summary"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Edit
+                        </button>
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       {log.recording_url ? (
@@ -488,6 +507,99 @@ export default function CallLogsPage() {
           fetchLogs();
         }}
       />
+
+      {/* Edit Call Summary Modal */}
+      {editingSummaryLog && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Edit Call Summary</h3>
+                  <p className="text-[11px] text-slate-500">
+                    {editingSummaryLog.lead_company_name || editingSummaryLog.contact_name ? `${editingSummaryLog.lead_company_name || editingSummaryLog.contact_name} • ` : ''}
+                    {editingSummaryLog.display_number || 'Call'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingSummaryLog(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSavingSummary(true);
+                try {
+                  const res = await fetch('/api/mobile-bridge/logs', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      id: editingSummaryLog.id,
+                      callSummary: summaryText,
+                      allowClear: true,
+                    }),
+                  });
+                  if (!res.ok) throw new Error('Failed to update summary');
+                  const trimmed = summaryText.trim();
+                  setLogs((prev) =>
+                    prev.map((row) =>
+                      row.id === editingSummaryLog.id ? { ...row, call_notes: trimmed || null } : row
+                    )
+                  );
+                  showToast('Call summary updated!', 'success');
+                  setEditingSummaryLog(null);
+                } catch (err) {
+                  showToast(err.message || 'Failed to update summary', 'error');
+                } finally {
+                  setSavingSummary(false);
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                  Summary / Notes
+                </label>
+                <textarea
+                  rows={4}
+                  value={summaryText}
+                  onChange={(e) => setSummaryText(e.target.value)}
+                  placeholder="Enter call summary or discussion notes..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 resize-y"
+                  autoFocus
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditingSummaryLog(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingSummary}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm disabled:opacity-60 cursor-pointer"
+                >
+                  {savingSummary ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  {savingSummary ? 'Saving...' : 'Save Summary'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

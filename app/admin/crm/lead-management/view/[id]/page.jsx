@@ -235,14 +235,16 @@ export default function LeadDetailsPage() {
                 Email
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setShowConvertDrawer(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
-            >
-              <Target className="w-3.5 h-3.5" />
-              Convert to Opportunity
-            </button>
+            {String(displayLead.status || '').toLowerCase() !== 'converted' && (
+              <button
+                type="button"
+                onClick={() => setShowConvertDrawer(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+              >
+                <Target className="w-3.5 h-3.5" />
+                Convert to Opportunity
+              </button>
+            )}
             <button
               onClick={() => setShowEditModal(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--color-blue-600)] hover:opacity-90 text-white text-xs font-semibold shadow-sm transition cursor-pointer"

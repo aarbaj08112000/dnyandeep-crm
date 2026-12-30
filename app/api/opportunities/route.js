@@ -135,6 +135,7 @@ export async function POST(req) {
       msg_sent,
       status,
       assigned_to,
+      fee_type = 'installment',
       fee_discount = 0,
       fee_note = null,
     } = data;
@@ -157,11 +158,18 @@ export async function POST(req) {
     const phone = mobile || mobile_number || '';
     const assignee = assigned_to || userId;
 
+    const normalizedFeeType = fee_type === 'one_time' ? 'one_time' : 'installment';
     let initialCourseFee = null;
     try {
-      const [courseRows] = await pool.query('SELECT fees FROM courses WHERE course_id = ? LIMIT 1', [parseInt(course_id, 10)]);
-      if (courseRows?.length > 0 && courseRows[0].fees !== null && courseRows[0].fees !== undefined) {
-        initialCourseFee = Number(courseRows[0].fees);
+      const [courseRows] = await pool.query('SELECT fees, one_time_fee, installment_fee FROM courses WHERE course_id = ? LIMIT 1', [parseInt(course_id, 10)]);
+      if (courseRows?.length > 0) {
+        const cr = courseRows[0];
+        const rawFee = normalizedFeeType === 'one_time'
+          ? (cr.one_time_fee ?? cr.fees)
+          : (cr.installment_fee ?? cr.fees);
+        if (rawFee !== null && rawFee !== undefined) {
+          initialCourseFee = Number(rawFee);
+        }
       }
     } catch (_e) {}
 
@@ -172,12 +180,13 @@ export async function POST(req) {
 
     const [result] = await pool.query(
       `INSERT INTO opportunities
-        (enquiry_id, course_id, course_fee, fee_discount, fee_note, name, contact_person, mobile_number, email, address, comment, type, lead_source, msg_sent, status, added_by, assigned_to, updated_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (enquiry_id, course_id, course_fee, fee_type, fee_discount, fee_note, name, contact_person, mobile_number, email, address, comment, type, lead_source, msg_sent, status, added_by, assigned_to, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         enquiry_id || null,
         parseInt(course_id, 10),
         initialCourseFee,
+        normalizedFeeType,
         numericDiscount,
         fee_note ? String(fee_note).trim() : null,
         name || '',

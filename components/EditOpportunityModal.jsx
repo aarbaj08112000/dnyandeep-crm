@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Target, X, User, Mail, Briefcase, Share2, ChevronDown, Save, Loader2 } from 'lucide-react';
+import { Target, X, User, Mail, Briefcase, Share2, ChevronDown, Save, Loader2, CheckCircle2 } from 'lucide-react';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 import { useApp } from '@/context/AppContext';
@@ -28,6 +28,7 @@ const schema = z.object({
   comment: z.string().optional(),
   type: z.string().default('Other'),
   lead_source: z.string().default('Direct'),
+  status: z.string().default('Pending'),
 });
 
 export default function EditOpportunityModal({ opportunity, onClose, onSaved }) {
@@ -54,6 +55,7 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
       comment: opportunity.comment || '',
       type: opportunity.type || 'Other',
       lead_source: opportunity.lead_source || 'Direct',
+      status: opportunity.status || 'Pending',
     },
   });
 
@@ -210,6 +212,20 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
                     <option value="WhatsApp">WhatsApp</option>
                     <option value="Social Media">Social Media</option>
                     <option value="Cold Call">Cold Call</option>
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                </div>
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className={labelClass}>Opportunity Status</label>
+                <div className="relative">
+                  <CheckCircle2 className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                  <select {...register('status')} className={cn(inputClass, 'pr-8 appearance-none cursor-pointer')}>
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Converted">Converted</option>
+                    <option value="Rejected">Rejected</option>
                   </select>
                   <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
                 </div>

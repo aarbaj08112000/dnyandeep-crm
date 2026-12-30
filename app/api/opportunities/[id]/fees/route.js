@@ -19,7 +19,7 @@ async function getUserIdFromReq(req) {
 
 async function getFeeSummary(opportunityId) {
   const [oppRows] = await pool.query(
-    `SELECT o.opportunity_id, o.course_id, o.course_fee, o.fee_discount, o.fee_note, c.fees AS base_course_fee
+    `SELECT o.opportunity_id, o.course_id, o.course_fee, o.fee_type, o.fee_discount, o.fee_note, c.fees AS base_course_fee, c.one_time_fee, c.installment_fee
      FROM opportunities o
      LEFT JOIN courses c ON o.course_id = c.course_id
      WHERE o.opportunity_id = ?
@@ -30,7 +30,11 @@ async function getFeeSummary(opportunityId) {
   if (oppRows.length === 0) return null;
   const opp = oppRows[0];
 
-  const courseFee = Number(opp.course_fee !== null && opp.course_fee !== undefined ? opp.course_fee : (opp.base_course_fee || 0));
+  const feeType = opp.fee_type === 'one_time' ? 'one_time' : 'installment';
+  const fallbackCourseFee = feeType === 'one_time'
+    ? (opp.one_time_fee ?? opp.base_course_fee ?? 0)
+    : (opp.installment_fee ?? opp.base_course_fee ?? 0);
+  const courseFee = Number(opp.course_fee !== null && opp.course_fee !== undefined ? opp.course_fee : fallbackCourseFee);
   const feeDiscount = Number(opp.fee_discount || 0);
   const assignedFee = Math.max(0, courseFee - feeDiscount);
 
@@ -48,6 +52,7 @@ async function getFeeSummary(opportunityId) {
 
   return {
     course_id: opp.course_id || null,
+    fee_type: feeType,
     course_fee: courseFee,
     fee_discount: feeDiscount,
     fee_note: opp.fee_note || '',
@@ -79,6 +84,7 @@ export async function PATCH(req, { params }) {
     const body = await req.json();
 
     const courseId = body.course_id ? Number(body.course_id) : null;
+    const feeType = body.fee_type === 'one_time' ? 'one_time' : (body.fee_type === 'installment' ? 'installment' : null);
     const courseFee = Number(body.course_fee ?? 0);
     const feeDiscount = Number(body.fee_discount ?? 0);
     const feeNote = body.fee_note ? String(body.fee_note).trim() : null;
@@ -115,16 +121,16 @@ export async function PATCH(req, { params }) {
     if (courseId) {
       await pool.query(
         `UPDATE opportunities
-         SET course_id = ?, course_fee = ?, fee_discount = ?, fee_note = ?, updated_by = ?, updated_date = NOW()
+         SET course_id = ?, course_fee = ?, fee_type = COALESCE(?, fee_type), fee_discount = ?, fee_note = ?, updated_by = ?, updated_date = NOW()
          WHERE opportunity_id = ?`,
-        [courseId, courseFee, feeDiscount, feeNote, userId, id]
+        [courseId, courseFee, feeType, feeDiscount, feeNote, userId, id]
       );
     } else {
       await pool.query(
         `UPDATE opportunities
-         SET course_fee = ?, fee_discount = ?, fee_note = ?, updated_by = ?, updated_date = NOW()
+         SET course_fee = ?, fee_type = COALESCE(?, fee_type), fee_discount = ?, fee_note = ?, updated_by = ?, updated_date = NOW()
          WHERE opportunity_id = ?`,
-        [courseFee, feeDiscount, feeNote, userId, id]
+        [courseFee, feeType, feeDiscount, feeNote, userId, id]
       );
     }
 
@@ -168,6 +174,21 @@ export async function POST(req, { params }) {
 
     if (summary.remaining_balance <= 0) {
       return NextResponse.json({ error: 'Full fee has already been paid' }, { status: 400 });
+    }
+
+    if (summary.fee_type === 'one_time') {
+      if (summary.installments.length >= 1) {
+        return NextResponse.json(
+          { error: 'One-Time fee allows only a single payment installment' },
+          { status: 400 }
+        );
+      }
+      if (amount !== summary.remaining_balance) {
+        return NextResponse.json(
+          { error: `One-Time fee requires paying the full balance (₹${summary.remaining_balance}) in a single payment` },
+          { status: 400 }
+        );
+      }
     }
 
     if (amount > summary.remaining_balance) {

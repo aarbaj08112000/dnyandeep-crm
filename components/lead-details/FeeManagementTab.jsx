@@ -36,6 +36,8 @@ export default function FeeManagementTab({
 
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState({
+    course_id: null,
+    fee_type: 'installment',
     course_fee: 0,
     fee_discount: 0,
     fee_note: '',
@@ -51,6 +53,7 @@ export default function FeeManagementTab({
   const [savingConfig, setSavingConfig] = useState(false);
   const [feeConfig, setFeeConfig] = useState({
     course_id: '',
+    fee_type: 'installment',
     course_fee: '',
     fee_discount: '',
     fee_note: '',
@@ -89,6 +92,7 @@ export default function FeeManagementTab({
         setSummary(data);
         setFeeConfig({
           course_id: String(data.course_id ?? opportunity?.course_id ?? ''),
+          fee_type: data.fee_type === 'one_time' ? 'one_time' : 'installment',
           course_fee: String(data.course_fee ?? 0),
           fee_discount: String(data.fee_discount ?? 0),
           fee_note: data.fee_note || '',
@@ -130,6 +134,7 @@ export default function FeeManagementTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           course_id: feeConfig.course_id ? Number(feeConfig.course_id) : undefined,
+          fee_type: feeConfig.fee_type || 'installment',
           course_fee: Number(feeConfig.course_fee || 0),
           fee_discount: Number(feeConfig.fee_discount || 0),
           fee_note: feeConfig.fee_note,
@@ -150,8 +155,9 @@ export default function FeeManagementTab({
 
   const openAddInstallment = () => {
     setFormErrors({});
+    const isOneTime = summary.fee_type === 'one_time';
     setInstallmentForm({
-      amount: '',
+      amount: isOneTime ? String(summary.remaining_balance) : '',
       payment_mode: 'UPI',
       payment_date: new Date().toISOString().slice(0, 10),
       next_installment_date: '',
@@ -281,9 +287,21 @@ export default function FeeManagementTab({
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-slate-900">
         <div className="flex items-center justify-between gap-2 mb-3">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Course, Fee &amp; Discount Details
-            </h3>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                Course, Fee &amp; Discount Details
+              </h3>
+              <span
+                className={cn(
+                  'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border',
+                  summary.fee_type === 'one_time'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                    : 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800'
+                )}
+              >
+                {summary.fee_type === 'one_time' ? 'One-Time Fee' : 'Installment Fee'}
+              </span>
+            </div>
             {!editingFeeConfig && summary.fee_note && (
               <p className="text-xs text-slate-500 mt-0.5">Note: {summary.fee_note}</p>
             )}
@@ -301,7 +319,7 @@ export default function FeeManagementTab({
         </div>
 
         {editingFeeConfig && (
-          <form noValidate onSubmit={handleSaveFeeConfig} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <form noValidate onSubmit={handleSaveFeeConfig} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Course</label>
               <select
@@ -309,10 +327,15 @@ export default function FeeManagementTab({
                 onChange={(e) => {
                   const nextId = e.target.value;
                   const matched = courses.find((c) => String(c.course_id) === nextId);
+                  const nextFee = matched
+                    ? (feeConfig.fee_type === 'one_time'
+                        ? (matched.one_time_fee ?? matched.fees ?? 0)
+                        : (matched.installment_fee ?? matched.fees ?? 0))
+                    : feeConfig.course_fee;
                   setFeeConfig((p) => ({
                     ...p,
                     course_id: nextId,
-                    course_fee: matched ? String(matched.fees ?? 0) : p.course_fee,
+                    course_fee: matched ? String(nextFee) : p.course_fee,
                   }));
                   setFeeConfigErrors((p) => ({ ...p, course_fee: undefined }));
                 }}
@@ -323,10 +346,55 @@ export default function FeeManagementTab({
                   <option key={c.course_id} value={String(c.course_id)}>
                     {c.course_name}
                     {c.batch ? ` (${c.batch})` : ''}
-                    {c.fees !== undefined && c.fees !== null ? ` — ₹${Number(c.fees).toLocaleString('en-IN')}` : ''}
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Payment Plan</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const matched = courses.find((c) => String(c.course_id) === String(feeConfig.course_id));
+                    setFeeConfig((p) => ({
+                      ...p,
+                      fee_type: 'one_time',
+                      course_fee: matched ? String(matched.one_time_fee ?? matched.fees ?? 0) : p.course_fee,
+                    }));
+                    setFeeConfigErrors((p) => ({ ...p, course_fee: undefined }));
+                  }}
+                  className={cn(
+                    'px-2 py-2 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer',
+                    feeConfig.fee_type === 'one_time'
+                      ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+                  )}
+                >
+                  One-Time
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const matched = courses.find((c) => String(c.course_id) === String(feeConfig.course_id));
+                    setFeeConfig((p) => ({
+                      ...p,
+                      fee_type: 'installment',
+                      course_fee: matched ? String(matched.installment_fee ?? matched.fees ?? 0) : p.course_fee,
+                    }));
+                    setFeeConfigErrors((p) => ({ ...p, course_fee: undefined }));
+                  }}
+                  className={cn(
+                    'px-2 py-2 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer',
+                    feeConfig.fee_type === 'installment'
+                      ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+                  )}
+                >
+                  Installment
+                </button>
+              </div>
             </div>
 
             <div className="space-y-1">
@@ -384,7 +452,7 @@ export default function FeeManagementTab({
               />
             </div>
 
-            <div className="lg:col-span-4 flex items-center justify-end gap-2 pt-1">
+            <div className="lg:col-span-5 flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setEditingFeeConfig(false)}
@@ -528,16 +596,18 @@ export default function FeeManagementTab({
                     <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                       Amount (₹) <span className="text-rose-500">*</span>
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInstallmentForm((p) => ({ ...p, amount: String(summary.remaining_balance) }));
-                        setFormErrors((p) => ({ ...p, amount: undefined }));
-                      }}
-                      className="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer"
-                    >
-                      Pay Full Balance (₹{summary.remaining_balance.toLocaleString('en-IN')})
-                    </button>
+                    {summary.fee_type !== 'one_time' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInstallmentForm((p) => ({ ...p, amount: String(summary.remaining_balance) }));
+                          setFormErrors((p) => ({ ...p, amount: undefined }));
+                        }}
+                        className="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer"
+                      >
+                        Pay Full Balance (₹{summary.remaining_balance.toLocaleString('en-IN')})
+                      </button>
+                    )}
                   </div>
                   <input
                     type="number"
@@ -545,17 +615,25 @@ export default function FeeManagementTab({
                     max={summary.remaining_balance}
                     step="0.01"
                     value={installmentForm.amount}
+                    readOnly={summary.fee_type === 'one_time'}
                     onWheel={(e) => e.currentTarget.blur()}
                     onChange={(e) => {
+                      if (summary.fee_type === 'one_time') return;
                       setInstallmentForm((p) => ({ ...p, amount: e.target.value }));
                       setFormErrors((p) => ({ ...p, amount: undefined }));
                     }}
                     placeholder="Enter installment amount"
                     className={cn(
                       'w-full px-3 py-2 rounded-lg border bg-white dark:bg-slate-950 text-xs font-medium [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
+                      summary.fee_type === 'one_time' && 'bg-slate-100 dark:bg-slate-800 cursor-not-allowed text-slate-600 dark:text-slate-300',
                       formErrors.amount ? 'border-rose-400' : 'border-slate-200 dark:border-slate-700'
                     )}
                   />
+                  {summary.fee_type === 'one_time' && (
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+                      One-Time Fee plan: full remaining balance must be paid in a single installment.
+                    </p>
+                  )}
                   {formErrors.amount && (
                     <p className="text-[11px] text-rose-500 font-semibold">{formErrors.amount}</p>
                   )}

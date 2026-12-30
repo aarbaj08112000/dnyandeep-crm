@@ -10,6 +10,7 @@ export default function ConvertToOpportunityDrawer({ enquiry, onClose, onConvert
   const [mounted, setMounted] = useState(false);
   const [courses, setCourses] = useState([]);
   const [courseId, setCourseId] = useState('');
+  const [feeType, setFeeType] = useState('installment');
   const [feeDiscount, setFeeDiscount] = useState('');
   const [feeNote, setFeeNote] = useState('');
   const [status, setStatus] = useState('Pending');
@@ -25,6 +26,7 @@ export default function ConvertToOpportunityDrawer({ enquiry, onClose, onConvert
   useEffect(() => {
     if (!enquiry) return;
     setCourseId('');
+    setFeeType('installment');
     setFeeDiscount('');
     setFeeNote('');
     setFormErrors({});
@@ -39,7 +41,9 @@ export default function ConvertToOpportunityDrawer({ enquiry, onClose, onConvert
   if (!enquiry || !mounted) return null;
 
   const selectedCourse = courses.find((c) => String(c.course_id) === String(courseId));
-  const baseFee = Number(selectedCourse?.fees || 0);
+  const oneTimeFee = Number(selectedCourse?.one_time_fee ?? selectedCourse?.fees ?? 0);
+  const installmentFee = Number(selectedCourse?.installment_fee ?? selectedCourse?.fees ?? 0);
+  const baseFee = feeType === 'one_time' ? oneTimeFee : installmentFee;
   const discountNum = Math.max(0, Number(feeDiscount || 0) || 0);
   const finalFee = Math.max(0, baseFee - discountNum);
 
@@ -66,6 +70,7 @@ export default function ConvertToOpportunityDrawer({ enquiry, onClose, onConvert
         body: JSON.stringify({
           enquiry_id: enquiry.enquiry_id,
           course_id: courseId,
+          fee_type: feeType,
           fee_discount: discountNum,
           fee_note: feeNote,
           name: enquiry.name,
@@ -190,7 +195,7 @@ export default function ConvertToOpportunityDrawer({ enquiry, onClose, onConvert
                       <option key={c.course_id} value={String(c.course_id)}>
                         {c.course_name}
                         {c.batch ? ` (${c.batch})` : ''}
-                        {c.fees ? ` — ₹${Number(c.fees).toLocaleString('en-IN')}` : ''}
+                        {` — One-Time: ₹${Number(c.one_time_fee ?? c.fees ?? 0).toLocaleString('en-IN')} | Installment: ₹${Number(c.installment_fee ?? c.fees ?? 0).toLocaleString('en-IN')}`}
                       </option>
                     ))}
                   </select>
@@ -203,9 +208,47 @@ export default function ConvertToOpportunityDrawer({ enquiry, onClose, onConvert
 
               {selectedCourse && (
                 <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      Fee Payment Plan <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFeeType('one_time');
+                          setFormErrors((p) => ({ ...p, feeDiscount: undefined }));
+                        }}
+                        className={`px-3 py-2 rounded-lg border text-xs font-semibold text-left transition-all cursor-pointer ${
+                          feeType === 'one_time'
+                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-600/20'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        <div>One-Time Fee</div>
+                        <div className="text-[11px] font-bold mt-0.5">₹{oneTimeFee.toLocaleString('en-IN')}</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFeeType('installment');
+                          setFormErrors((p) => ({ ...p, feeDiscount: undefined }));
+                        }}
+                        className={`px-3 py-2 rounded-lg border text-xs font-semibold text-left transition-all cursor-pointer ${
+                          feeType === 'installment'
+                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-600/20'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        <div>Installment Fee</div>
+                        <div className="text-[11px] font-bold mt-0.5">₹{installmentFee.toLocaleString('en-IN')}</div>
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 p-3 text-xs text-slate-700 dark:text-slate-300 space-y-1">
                     <div className="font-semibold text-indigo-700 dark:text-indigo-300">
-                      {selectedCourse.course_name}
+                      {selectedCourse.course_name} ({feeType === 'one_time' ? 'One-Time' : 'Installment'})
                     </div>
                     <div className="flex flex-wrap gap-3 text-[11px] text-slate-600 dark:text-slate-400">
                       {selectedCourse.batch && <span>Batch: {selectedCourse.batch}</span>}

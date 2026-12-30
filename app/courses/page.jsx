@@ -72,7 +72,8 @@ export default function CoursesPage() {
     mode: 'Online',
     start_date: '',
     end_date: '',
-    fees: '',
+    one_time_fee: '',
+    installment_fee: '',
     description: '',
   });
 
@@ -109,20 +110,22 @@ export default function CoursesPage() {
   const openAddDrawer = () => {
     setEditingCourse(null);
     setFormErrors({});
-    setForm({ course_name: '', batch: '', mode: 'Online', start_date: '', end_date: '', fees: '', description: '' });
+    setForm({ course_name: '', batch: '', mode: 'Online', start_date: '', end_date: '', one_time_fee: '', installment_fee: '', description: '' });
     setDrawerOpen(true);
   };
 
   const openEditDrawer = (course) => {
     setEditingCourse(course);
     setFormErrors({});
+    const fallbackFee = course.fees !== null && course.fees !== undefined ? String(course.fees) : '';
     setForm({
       course_name: course.course_name || '',
       batch: course.batch || '',
       mode: course.mode || 'Online',
       start_date: toInputDate(course.start_date),
       end_date: toInputDate(course.end_date),
-      fees: course.fees !== null && course.fees !== undefined ? String(course.fees) : '',
+      one_time_fee: course.one_time_fee !== null && course.one_time_fee !== undefined ? String(course.one_time_fee) : fallbackFee,
+      installment_fee: course.installment_fee !== null && course.installment_fee !== undefined ? String(course.installment_fee) : fallbackFee,
       description: course.description || '',
     });
     setDrawerOpen(true);
@@ -134,8 +137,11 @@ export default function CoursesPage() {
     if (!form.course_name.trim()) {
       errs.course_name = 'Course name is required';
     }
-    if (form.fees !== '' && (Number.isNaN(Number(form.fees)) || Number(form.fees) < 0)) {
-      errs.fees = 'Please enter a valid fee amount';
+    if (form.one_time_fee === '' || Number.isNaN(Number(form.one_time_fee)) || Number(form.one_time_fee) < 0) {
+      errs.one_time_fee = 'One-Time Fee is required';
+    }
+    if (form.installment_fee === '' || Number.isNaN(Number(form.installment_fee)) || Number(form.installment_fee) < 0) {
+      errs.installment_fee = 'Installment Fee is required';
     }
     if (form.start_date && form.end_date && form.end_date < form.start_date) {
       errs.end_date = 'End date must be after start date';
@@ -303,11 +309,19 @@ export default function CoursesPage() {
                         <span className="text-slate-400">-</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 font-semibold text-emerald-600 dark:text-emerald-400">
-                      <span className="inline-flex items-center gap-0.5">
-                        <IndianRupee className="w-3.5 h-3.5" />
-                        {Number(course.fees || 0).toLocaleString('en-IN')}
-                      </span>
+                    <td className="px-6 py-4 text-xs">
+                      <div className="space-y-1">
+                        <div className="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                          <span className="text-[10px] uppercase text-slate-400 font-bold">One-Time:</span>
+                          <IndianRupee className="w-3 h-3" />
+                          {Number(course.one_time_fee ?? course.fees ?? 0).toLocaleString('en-IN')}
+                        </div>
+                        <div className="font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                          <span className="text-[10px] uppercase text-slate-400 font-bold">Installment:</span>
+                          <IndianRupee className="w-3 h-3" />
+                          {Number(course.installment_fee ?? course.fees ?? 0).toLocaleString('en-IN')}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-xs text-slate-600 dark:text-slate-300">
                       <div className="font-medium text-slate-700 dark:text-slate-200">
@@ -482,29 +496,56 @@ export default function CoursesPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Fees (₹)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={form.fees}
-                    onWheel={(e) => e.currentTarget.blur()}
-                    onChange={(e) => {
-                      setForm((p) => ({ ...p, fees: e.target.value }));
-                      setFormErrors((p) => ({ ...p, fees: undefined }));
-                    }}
-                    placeholder="e.g. 25000"
-                    className={cn(
-                      'w-full px-3 py-2 rounded-lg border bg-white dark:bg-slate-950 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
-                      formErrors.fees ? 'border-rose-400' : 'border-slate-200 dark:border-slate-700'
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      One-Time Fee (₹) <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={form.one_time_fee}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      onChange={(e) => {
+                        setForm((p) => ({ ...p, one_time_fee: e.target.value }));
+                        setFormErrors((p) => ({ ...p, one_time_fee: undefined }));
+                      }}
+                      placeholder="e.g. 22000"
+                      className={cn(
+                        'w-full px-3 py-2 rounded-lg border bg-white dark:bg-slate-950 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
+                        formErrors.one_time_fee ? 'border-rose-400' : 'border-slate-200 dark:border-slate-700'
+                      )}
+                    />
+                    {formErrors.one_time_fee && (
+                      <p className="text-[11px] text-rose-500 font-semibold">{formErrors.one_time_fee}</p>
                     )}
-                  />
-                  {formErrors.fees && (
-                    <p className="text-[11px] text-rose-500 font-semibold">{formErrors.fees}</p>
-                  )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      Installment Fee (₹) <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={form.installment_fee}
+                      onWheel={(e) => e.currentTarget.blur()}
+                      onChange={(e) => {
+                        setForm((p) => ({ ...p, installment_fee: e.target.value }));
+                        setFormErrors((p) => ({ ...p, installment_fee: undefined }));
+                      }}
+                      placeholder="e.g. 25000"
+                      className={cn(
+                        'w-full px-3 py-2 rounded-lg border bg-white dark:bg-slate-950 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
+                        formErrors.installment_fee ? 'border-rose-400' : 'border-slate-200 dark:border-slate-700'
+                      )}
+                    />
+                    {formErrors.installment_fee && (
+                      <p className="text-[11px] text-rose-500 font-semibold">{formErrors.installment_fee}</p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
