@@ -140,6 +140,14 @@ export default function ListPage() {
     ? Boolean(exportPerm.can_view)
     : (currentUser?.role === 'admin' || currentUser?.role === 'Admin');
 
+  const normalizedRole = String(currentUser?.role || '').toLowerCase().trim().replace(/\s+/g, '_');
+  const isSuperAdmin = normalizedRole === 'super_admin';
+  const isAdmin = normalizedRole === 'admin' || isSuperAdmin;
+  const leadAssignPerm = currentUser?.permissions?.find(p => p.menu_name === 'Lead Assign');
+  const hasLeadAssignAccess = isSuperAdmin
+    ? true
+    : (leadAssignPerm ? Boolean(leadAssignPerm.can_view || leadAssignPerm.can_add || leadAssignPerm.can_update) : isAdmin);
+
   const [exportingEnquiries, setExportingEnquiries] = useState(false);
 
   const fetchEnquiries = useCallback(async () => {
@@ -596,17 +604,19 @@ export default function ListPage() {
                                 >
                                   <Check className="w-3.5 h-3.5 text-slate-500" /> Update Msg Sent
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedEnquiry(item);
-                                    setShowAssignModal(true);
-                                    setOpenActionId(null);
-                                  }}
-                                  className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700"
-                                >
-                                  <UserPlus className="w-3.5 h-3.5 text-slate-500" /> Assign Lead
-                                </button>
+                                {hasLeadAssignAccess && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedEnquiry(item);
+                                      setShowAssignModal(true);
+                                      setOpenActionId(null);
+                                    }}
+                                    className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700"
+                                  >
+                                    <UserPlus className="w-3.5 h-3.5 text-slate-500" /> Assign Lead
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1005,7 +1015,7 @@ export default function ListPage() {
                               >
                                 <Check className="w-4 h-4" /> Update Msg Sent
                               </button>
-                              {currentUser?.role === 'admin' && (
+                              {hasLeadAssignAccess && (
                                 <button
                                   onClick={() => { setOpenActionId(null); setSelectedEnquiry(enquiry); setShowAssignModal(true); }}
                                   className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
@@ -1148,11 +1158,15 @@ export default function ListPage() {
           setSelectedEnquiry(item);
           setShowEmailModal(true);
         }}
-        onAssign={(item) => {
-          setSelectedEnquiry(item);
-          setShowAssignModal(true);
-          setPreviewEnquiry(null);
-        }}
+        onAssign={
+          hasLeadAssignAccess
+            ? (item) => {
+                setSelectedEnquiry(item);
+                setShowAssignModal(true);
+                setPreviewEnquiry(null);
+              }
+            : undefined
+        }
         onUserClick={(uid) => {
           setPreviewEnquiry(null);
           setViewingUserId(uid);

@@ -35,7 +35,12 @@ function formatDateTimeDisplay(val) {
 const emptyBookRow = () => ({ book_name: '', author: '', isbn: '', description: '' });
 
 export default function BookMasterPage() {
-  const { showToast } = useApp();
+  const { showToast, user, permissions } = useApp();
+  const isSuperAdmin = String(user?.role || '').toLowerCase().trim().replace(/\s+/g, '_') === 'super_admin';
+  const bookPerm = permissions?.find((p) => p.menu_path === '/books' || p.menu_name === 'Book Master');
+  const canAddBook = isSuperAdmin ? true : Boolean(bookPerm?.can_add);
+  const canUpdateBook = isSuperAdmin ? true : Boolean(bookPerm?.can_update);
+  const canDeleteBook = isSuperAdmin ? true : Boolean(bookPerm?.can_delete);
   const [books, setBooks] = useState([]);
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -241,14 +246,16 @@ export default function BookMasterPage() {
             <Download className="w-4 h-4" />
             Export Excel
           </button>
-          <button
-            type="button"
-            onClick={openAddDrawer}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Add Books
-          </button>
+          {canAddBook && (
+            <button
+              type="button"
+              onClick={openAddDrawer}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Add Books
+            </button>
+          )}
         </div>
       </div>
 
@@ -357,22 +364,26 @@ export default function BookMasterPage() {
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEditDrawer(book)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"
-                          title="Edit Book"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(book)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          title="Delete Book"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {canUpdateBook && (
+                          <button
+                            type="button"
+                            onClick={() => openEditDrawer(book)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                            title="Edit Book"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+                        {canDeleteBook && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(book)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            title="Delete Book"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

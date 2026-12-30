@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -24,7 +24,7 @@ import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 
 const schema = z.object({
-  name: z.string().trim().min(2, 'Company / Lead Name must be at least 2 characters'),
+  name: z.string().trim().min(2, 'Lead Name must be at least 2 characters'),
   contact_person: z.string().optional(),
   mobile: z
     .string({ required_error: 'Mobile number is required' })
@@ -46,12 +46,15 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(false);
   const { showToast, showLoader } = useApp();
+  const contactAutoSyncRef = useRef(true);
 
   const {
     register,
     control,
     handleSubmit,
     reset,
+    setValue,
+    getValues,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
@@ -146,11 +149,23 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
               {/* Name */}
               <div className="space-y-1.5">
                 <label className={labelClass}>
-                  Company / Lead Name <span className="text-rose-500">*</span>
+                  Lead Name <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                  <input {...register('name')} className={inputClass} placeholder="Enter name" />
+                  <input
+                    {...register('name', {
+                      onChange: (e) => {
+                        const val = e.target.value;
+                        if (contactAutoSyncRef.current || !String(getValues('contact_person') || '').trim()) {
+                          contactAutoSyncRef.current = true;
+                          setValue('contact_person', val);
+                        }
+                      },
+                    })}
+                    className={inputClass}
+                    placeholder="Enter lead name"
+                  />
                 </div>
                 {errors.name && <p className="text-[11px] text-rose-500 font-semibold">{errors.name.message}</p>}
               </div>
@@ -160,7 +175,20 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
                 <label className={labelClass}>Contact Person</label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                  <input {...register('contact_person')} className={inputClass} placeholder="Name of contact" />
+                  <input
+                    {...register('contact_person', {
+                      onChange: (e) => {
+                        const val = e.target.value;
+                        if (!val.trim()) {
+                          contactAutoSyncRef.current = true;
+                        } else if (val !== getValues('name')) {
+                          contactAutoSyncRef.current = false;
+                        }
+                      },
+                    })}
+                    className={inputClass}
+                    placeholder="Name of contact"
+                  />
                 </div>
               </div>
 
@@ -175,6 +203,9 @@ export default function AddOpportunityDrawer({ isOpen, onClose, onSuccess }) {
                   render={({ field }) => (
                     <PhoneInput
                       country="in"
+                      onlyCountries={['in']}
+                      disableDropdown={true}
+                      countryCodeEditable={false}
                       value={field.value}
                       onChange={field.onChange}
                       inputProps={{

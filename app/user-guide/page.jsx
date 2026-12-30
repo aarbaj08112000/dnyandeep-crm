@@ -61,7 +61,7 @@ const SECTIONS = [
     path: '/add',
     intro: 'Go to Management → Add Enquiry (or click + Add Enquiry) to log a single lead, import in bulk, or capture unknown callers.',
     bullets: [
-      ['Manual Entry', 'Enter Company / Lead Name, Contact Person, Mobile Number, Email, Enquiry Type, Lead Source, Initial Status, Follow-up Communication Status, Address, and Internal Notes, then click + ADD NEW ENQUIRY.'],
+      ['Manual Entry', 'Enter Lead Name, Contact Person, Mobile Number, Email, Enquiry Type, Lead Source, Initial Status, Follow-up Communication Status, Address, and Internal Notes, then click + ADD NEW ENQUIRY.'],
       ['Excel Upload & Sample', 'Download the ready-made Sample Excel template and bulk import multiple enquiries at once.'],
       ['Unknown Number Call Capture', 'From Call Logs (click Add Enquiry on an unlinked call) or the Post-Call Summary modal (enable "Add Enquiry for Unknown Number"), a right-side drawer opens with the caller’s phone number pre-filled and links the new enquiry back to the call log.'],
     ],

@@ -155,13 +155,15 @@ export default function ExcelUpload() {
             </table>
           </div>
 
-          <button
-            onClick={handleImport}
-            disabled={loading}
-            className="w-full py-5 bg-emerald-600 text-white font-black rounded-2xl shadow-xl shadow-emerald-600/20 hover:bg-emerald-500 hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3 disabled:opacity-70 tracking-widest"
-          >
-            {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : "FINALIZE IMPORT"}
-          </button>
+          <div className="flex justify-end">
+            <button
+              onClick={handleImport}
+              disabled={loading}
+              className="px-6 py-2.5 bg-emerald-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-md shadow-emerald-600/20 hover:bg-emerald-500 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
+            >
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "FINALIZE IMPORT"}
+            </button>
+          </div>
         </div>
       )}
     </div>

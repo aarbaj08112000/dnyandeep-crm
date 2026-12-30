@@ -19,7 +19,7 @@ async function getUserIdFromReq(req) {
 
 async function getFeeSummary(opportunityId) {
   const [oppRows] = await pool.query(
-    `SELECT o.opportunity_id, o.course_fee, o.fee_discount, o.fee_note, c.fees AS base_course_fee
+    `SELECT o.opportunity_id, o.course_id, o.course_fee, o.fee_discount, o.fee_note, c.fees AS base_course_fee
      FROM opportunities o
      LEFT JOIN courses c ON o.course_id = c.course_id
      WHERE o.opportunity_id = ?
@@ -47,6 +47,7 @@ async function getFeeSummary(opportunityId) {
   const remainingBalance = Math.max(0, assignedFee - totalPaid);
 
   return {
+    course_id: opp.course_id || null,
     course_fee: courseFee,
     fee_discount: feeDiscount,
     fee_note: opp.fee_note || '',
@@ -77,6 +78,7 @@ export async function PATCH(req, { params }) {
     const userId = await getUserIdFromReq(req);
     const body = await req.json();
 
+    const courseId = body.course_id ? Number(body.course_id) : null;
     const courseFee = Number(body.course_fee ?? 0);
     const feeDiscount = Number(body.fee_discount ?? 0);
     const feeNote = body.fee_note ? String(body.fee_note).trim() : null;
@@ -110,12 +112,21 @@ export async function PATCH(req, { params }) {
       );
     }
 
-    await pool.query(
-      `UPDATE opportunities
-       SET course_fee = ?, fee_discount = ?, fee_note = ?, updated_by = ?, updated_date = NOW()
-       WHERE opportunity_id = ?`,
-      [courseFee, feeDiscount, feeNote, userId, id]
-    );
+    if (courseId) {
+      await pool.query(
+        `UPDATE opportunities
+         SET course_id = ?, course_fee = ?, fee_discount = ?, fee_note = ?, updated_by = ?, updated_date = NOW()
+         WHERE opportunity_id = ?`,
+        [courseId, courseFee, feeDiscount, feeNote, userId, id]
+      );
+    } else {
+      await pool.query(
+        `UPDATE opportunities
+         SET course_fee = ?, fee_discount = ?, fee_note = ?, updated_by = ?, updated_date = NOW()
+         WHERE opportunity_id = ?`,
+        [courseFee, feeDiscount, feeNote, userId, id]
+      );
+    }
 
     await logActivity({
       req,

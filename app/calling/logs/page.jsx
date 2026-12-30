@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/Card';
 import { formatLeadCode } from '@/lib/utils';
 import { useApp } from '@/context/AppContext';
 import UserDetailsDrawer from '@/components/UserDetailsDrawer';
-import LeadDetailsDrawer from '@/components/LeadDetailsDrawer';
+import LeadPreviewDrawer from '@/components/LeadPreviewDrawer';
 import AddEnquiryDrawer from '@/components/AddEnquiryDrawer';
 
 export default function CallLogsPage() {
@@ -279,17 +279,32 @@ export default function CallLogsPage() {
                       {String(log.source_type).toUpperCase() === 'LEAD' && log.source_id 
                         ? (
                             <button 
-                              onClick={() => setSelectedEnquiry({
-                                enquiry_id: log.source_id,
-                                name: log.lead_company_name || '',
-                                contact_person: log.lead_contact_name || '',
-                                mobile_number: log.lead_mobile || log.to_number || '',
-                                email: log.lead_email || '',
-                                address: log.lead_address || '',
-                                comment: log.lead_comment || '',
-                                type: log.lead_type || 'Other',
-                                status: log.lead_status || 'Pending'
-                              })}
+                              onClick={async () => {
+                                const fallback = {
+                                  enquiry_id: log.source_id,
+                                  name: log.lead_company_name || '',
+                                  contact_person: log.lead_contact_name || '',
+                                  mobile_number: log.lead_mobile || log.to_number || '',
+                                  email: log.lead_email || '',
+                                  address: log.lead_address || '',
+                                  comment: log.lead_comment || '',
+                                  type: log.lead_type || 'Other',
+                                  status: log.lead_status || 'Pending',
+                                  created_at: log.created_at,
+                                };
+                                setSelectedEnquiry(fallback);
+                                try {
+                                  const res = await fetch(`/api/enquiries/${log.source_id}`);
+                                  if (res.ok) {
+                                    const data = await res.json();
+                                    if (data?.enquiry) {
+                                      setSelectedEnquiry(data.enquiry);
+                                    } else if (data?.enquiry_id) {
+                                      setSelectedEnquiry(data);
+                                    }
+                                  }
+                                } catch {}
+                              }}
                               className="hover:underline cursor-pointer"
                             >
                               {formatLeadCode(log.source_id, log.created_at, companySettings)}
@@ -450,13 +465,16 @@ export default function CallLogsPage() {
         onClose={() => setSelectedUserId(null)}
       />
 
-      {/* Lead Details Drawer */}
-      {selectedEnquiry && (
-        <LeadDetailsDrawer
-          enquiry={selectedEnquiry}
-          onClose={() => setSelectedEnquiry(null)}
-        />
-      )}
+      {/* Lead Quick Preview Drawer */}
+      <LeadPreviewDrawer
+        enquiry={selectedEnquiry}
+        companySettings={companySettings}
+        onClose={() => setSelectedEnquiry(null)}
+        onUserClick={(uid) => {
+          setSelectedEnquiry(null);
+          setSelectedUserId(uid);
+        }}
+      />
 
       {/* Add Enquiry Drawer (Unknown Number Call) */}
       <AddEnquiryDrawer

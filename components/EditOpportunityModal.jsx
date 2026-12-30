@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Target, X, User, Mail, Briefcase, Share2, BookOpen, ChevronDown, Save, Loader2 } from 'lucide-react';
+import { Target, X, User, Mail, Briefcase, Share2, ChevronDown, Save, Loader2 } from 'lucide-react';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 import { useApp } from '@/context/AppContext';
@@ -16,7 +16,6 @@ const schema = z.object({
   contact_person: z.string().optional(),
   mobile_number: z.string().min(10, 'Invalid number'),
   email: z.string().email('Invalid email').or(z.literal('')).optional(),
-  course_id: z.string().min(1, 'Course is required'),
   address: z.string().optional(),
   comment: z.string().optional(),
   type: z.string().default('Other'),
@@ -25,14 +24,16 @@ const schema = z.object({
 
 export default function EditOpportunityModal({ opportunity, onClose, onSaved }) {
   const [mounted, setMounted] = useState(false);
-  const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(false);
   const { showToast, showLoader } = useApp();
+  const contactAutoSyncRef = useRef(!String(opportunity.contact_person || '').trim());
 
   const {
     register,
     control,
     handleSubmit,
+    setValue,
+    getValues,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
@@ -41,7 +42,6 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
       contact_person: opportunity.contact_person || '',
       mobile_number: opportunity.mobile_number || '',
       email: opportunity.email || '',
-      course_id: opportunity.course_id ? String(opportunity.course_id) : '',
       address: opportunity.address || '',
       comment: opportunity.comment || '',
       type: opportunity.type || 'Other',
@@ -51,10 +51,6 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
 
   useEffect(() => {
     setMounted(true);
-    fetch('/api/courses')
-      .then((r) => r.json())
-      .then((d) => setCourses(d.courses || []))
-      .catch(() => {});
   }, []);
 
   if (!mounted) return null;
@@ -97,7 +93,7 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Edit Opportunity</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Update opportunity &amp; course details</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Update opportunity details</p>
             </div>
           </div>
           <button
@@ -113,10 +109,21 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
           <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-5 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className={labelClass}>Company / Lead Name <span className="text-rose-500">*</span></label>
+                <label className={labelClass}>Lead Name <span className="text-rose-500">*</span></label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                  <input {...register('name')} className={inputClass} />
+                  <input
+                    {...register('name', {
+                      onChange: (e) => {
+                        const val = e.target.value;
+                        if (contactAutoSyncRef.current || !String(getValues('contact_person') || '').trim()) {
+                          contactAutoSyncRef.current = true;
+                          setValue('contact_person', val);
+                        }
+                      },
+                    })}
+                    className={inputClass}
+                  />
                 </div>
                 {errors.name && <p className="text-[11px] text-rose-500 font-semibold">{errors.name.message}</p>}
               </div>
@@ -125,7 +132,19 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
                 <label className={labelClass}>Contact Person</label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                  <input {...register('contact_person')} className={inputClass} />
+                  <input
+                    {...register('contact_person', {
+                      onChange: (e) => {
+                        const val = e.target.value;
+                        if (!val.trim()) {
+                          contactAutoSyncRef.current = true;
+                        } else if (val !== getValues('name')) {
+                          contactAutoSyncRef.current = false;
+                        }
+                      },
+                    })}
+                    className={inputClass}
+                  />
                 </div>
               </div>
 
@@ -137,6 +156,9 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
                   render={({ field }) => (
                     <PhoneInput
                       country="in"
+                      onlyCountries={['in']}
+                      disableDropdown={true}
+                      countryCodeEditable={false}
                       value={field.value}
                       onChange={field.onChange}
                       inputProps={{
@@ -159,25 +181,6 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                   <input {...register('email')} className={inputClass} />
                 </div>
-              </div>
-
-              <div className="space-y-1.5 sm:col-span-2">
-                <label className={labelClass}>Course <span className="text-rose-500">*</span></label>
-                <div className="relative">
-                  <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-                  <select {...register('course_id')} className={cn(inputClass, 'pr-8 appearance-none cursor-pointer')}>
-                    <option value="">Select Course...</option>
-                    {courses.map((c) => (
-                      <option key={c.course_id} value={String(c.course_id)}>
-                        {c.course_name}
-                        {c.batch ? ` (${c.batch})` : ''}
-                        {c.fees ? ` — ₹${Number(c.fees).toLocaleString('en-IN')}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-                </div>
-                {errors.course_id && <p className="text-[11px] text-rose-500 font-semibold">{errors.course_id.message}</p>}
               </div>
 
               <div className="space-y-1.5">

@@ -181,6 +181,9 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
                 <div className="react-tel-input-wrapper">
                   <PhoneInput
                     country={'in'}
+                    onlyCountries={['in']}
+                    disableDropdown={true}
+                    countryCodeEditable={false}
                     value={formData.mobile}
                     onChange={phone => setFormData({...formData, mobile: phone})}
                     inputProps={{

@@ -131,6 +131,16 @@ export default function OpportunitiesPage() {
     ? currentUser.permissions.some((p) => p.menu_name === 'WhatsApp RP' && p.can_view)
     : ['admin', 'super_admin'].includes(String(currentUser?.role || '').toLowerCase());
 
+  const isSuperAdmin = String(currentUser?.role || '').toLowerCase().trim().replace(/\s+/g, '_') === 'super_admin';
+  const oppPerm = currentUser?.permissions?.find((p) => p.menu_path === '/opportunities' || p.menu_name === 'Opportunities');
+  const canAddOpp = isSuperAdmin ? true : Boolean(oppPerm?.can_add);
+  const canUpdateOpp = isSuperAdmin ? true : Boolean(oppPerm?.can_update);
+  const canDeleteOpp = isSuperAdmin ? true : Boolean(oppPerm?.can_delete);
+  const leadAssignPerm = currentUser?.permissions?.find((p) => p.menu_name === 'Lead Assign');
+  const hasLeadAssignAccess = isSuperAdmin
+    ? true
+    : (leadAssignPerm ? Boolean(leadAssignPerm.can_view || leadAssignPerm.can_add || leadAssignPerm.can_update) : isAdmin);
+
   const fetchOpportunities = useCallback(async () => {
     setLoading(true);
     showLoader(true);
@@ -300,14 +310,16 @@ export default function OpportunitiesPage() {
             Export Backup
           </button>
 
-          <button
-            type="button"
-            onClick={() => setShowAddDrawer(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Add Opportunity
-          </button>
+          {canAddOpp && (
+            <button
+              type="button"
+              onClick={() => setShowAddDrawer(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Add Opportunity
+            </button>
+          )}
         </div>
       </div>
 
@@ -545,7 +557,7 @@ export default function OpportunitiesPage() {
                                 >
                                   <Check className="w-3.5 h-3.5 text-slate-500 shrink-0" /> Update Msg Sent
                                 </button>
-                                {isAdmin && (
+                                {hasLeadAssignAccess && (
                                   <button
                                     type="button"
                                     onClick={() => { setSelectedOpp(oppAsEnquiry); setShowAssignModal(true); setOpenActionId(null); }}
@@ -554,13 +566,15 @@ export default function OpportunitiesPage() {
                                     <UserPlus className="w-3.5 h-3.5 text-slate-500 shrink-0" /> Assign Opportunity
                                   </button>
                                 )}
-                                <button
-                                  type="button"
-                                  onClick={() => { setSelectedOpp(item); setShowEditModal(true); setOpenActionId(null); }}
-                                  className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700"
-                                >
-                                  <Pencil className="w-3.5 h-3.5 text-slate-500 shrink-0" /> Edit Details
-                                </button>
+                                {canUpdateOpp && (
+                                  <button
+                                    type="button"
+                                    onClick={() => { setSelectedOpp(item); setShowEditModal(true); setOpenActionId(null); }}
+                                    className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5 text-slate-500 shrink-0" /> Edit Details
+                                  </button>
+                                )}
                                 {item.email && (
                                   <>
                                     <button
@@ -601,14 +615,18 @@ export default function OpportunitiesPage() {
                                     )}
                                   </>
                                 )}
-                                <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
-                                <button
-                                  type="button"
-                                  onClick={() => { setSelectedOpp(item); setShowDeleteModal(true); setOpenActionId(null); }}
-                                  className="w-full px-3 py-2 text-left flex items-center gap-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5 shrink-0" /> Delete
-                                </button>
+                                {canDeleteOpp && (
+                                  <>
+                                    <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
+                                    <button
+                                      type="button"
+                                      onClick={() => { setSelectedOpp(item); setShowDeleteModal(true); setOpenActionId(null); }}
+                                      className="w-full px-3 py-2 text-left flex items-center gap-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 shrink-0" /> Delete
+                                    </button>
+                                  </>
+                                )}
                               </div>
                             )}
                           </div>
@@ -866,7 +884,7 @@ export default function OpportunitiesPage() {
                                   >
                                     <Check className="w-4 h-4 shrink-0" /> Update Msg Sent
                                   </button>
-                                  {isAdmin && (
+                                  {hasLeadAssignAccess && (
                                     <button
                                       type="button"
                                       onClick={() => { setOpenActionId(null); setSelectedOpp(oppAsEnquiry); setShowAssignModal(true); }}
@@ -875,13 +893,15 @@ export default function OpportunitiesPage() {
                                       <UserPlus className="w-4 h-4 shrink-0" /> Assign Opportunity
                                     </button>
                                   )}
-                                  <button
-                                    type="button"
-                                    onClick={() => { setOpenActionId(null); setSelectedOpp(opp); setShowEditModal(true); }}
-                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-900/30 hover:text-amber-600"
-                                  >
-                                    <Pencil className="w-4 h-4 shrink-0" /> Edit Details
-                                  </button>
+                                  {canUpdateOpp && (
+                                    <button
+                                      type="button"
+                                      onClick={() => { setOpenActionId(null); setSelectedOpp(opp); setShowEditModal(true); }}
+                                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-900/30 hover:text-amber-600"
+                                    >
+                                      <Pencil className="w-4 h-4 shrink-0" /> Edit Details
+                                    </button>
+                                  )}
                                   {opp.email && (
                                     <>
                                       <button
@@ -922,14 +942,18 @@ export default function OpportunitiesPage() {
                                       )}
                                     </>
                                   )}
-                                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-                                  <button
-                                    type="button"
-                                    onClick={() => { setOpenActionId(null); setSelectedOpp(opp); setShowDeleteModal(true); }}
-                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20"
-                                  >
-                                    <Trash2 className="w-4 h-4 shrink-0" /> Delete
-                                  </button>
+                                  {canDeleteOpp && (
+                                    <>
+                                      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                                      <button
+                                        type="button"
+                                        onClick={() => { setOpenActionId(null); setSelectedOpp(opp); setShowDeleteModal(true); }}
+                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left whitespace-nowrap text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20"
+                                      >
+                                        <Trash2 className="w-4 h-4 shrink-0" /> Delete
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             )}

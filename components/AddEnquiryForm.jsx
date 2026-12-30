@@ -4,7 +4,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Loader2, User, Phone, Mail, MapPin, MessageSquare, Briefcase, Plus, Send, CheckCircle2, ChevronDown, Share2 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
@@ -14,10 +14,10 @@ import 'react-phone-input-2/lib/style.css';
 
 const schema = z.object({
   name: z
-    .string({ required_error: 'Company / Lead Name is required' })
+    .string({ required_error: 'Lead Name is required' })
     .trim()
-    .min(1, 'Company / Lead Name is required')
-    .min(2, 'Company / Lead Name must be at least 2 characters'),
+    .min(1, 'Lead Name is required')
+    .min(2, 'Lead Name must be at least 2 characters'),
   contact_person: z.string().optional(),
   mobile: z
     .string({ required_error: 'Mobile number is required' })
@@ -52,8 +52,9 @@ export default function AddEnquiryForm({
 }) {
   const [loading, setLoading] = useState(false);
   const { showLoader, showToast } = useApp();
+  const contactAutoSyncRef = useRef(true);
 
-  const { register, control, handleSubmit, reset, formState: { errors }, watch } = useForm({
+  const { register, control, handleSubmit, reset, setValue, getValues, formState: { errors }, watch } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
       mobile: normalizePhoneForInput(initialMobile),
@@ -129,13 +130,21 @@ export default function AddEnquiryForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
             {/* Name */}
             <div className="space-y-1.5">
-              <label className={drawerLabelClass}>Company / Lead Name <span className="text-rose-500">*</span></label>
+              <label className={drawerLabelClass}>Lead Name <span className="text-rose-500">*</span></label>
               <div className="relative group">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
                 <input
-                  {...register('name')}
+                  {...register('name', {
+                    onChange: (e) => {
+                      const val = e.target.value;
+                      if (contactAutoSyncRef.current || !String(getValues('contact_person') || '').trim()) {
+                        contactAutoSyncRef.current = true;
+                        setValue('contact_person', val);
+                      }
+                    },
+                  })}
                   className={cn(drawerInputClass, errors.name && "border-rose-300 bg-rose-50/50")}
-                  placeholder="Enter company or person name"
+                  placeholder="Enter lead name"
                 />
               </div>
               {errors.name && <p className="text-[11px] text-rose-500 font-semibold">{errors.name.message}</p>}
@@ -147,7 +156,16 @@ export default function AddEnquiryForm({
               <div className="relative group">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
                 <input
-                  {...register('contact_person')}
+                  {...register('contact_person', {
+                    onChange: (e) => {
+                      const val = e.target.value;
+                      if (!val.trim()) {
+                        contactAutoSyncRef.current = true;
+                      } else if (val !== getValues('name')) {
+                        contactAutoSyncRef.current = false;
+                      }
+                    },
+                  })}
                   className={drawerInputClass}
                   placeholder="Name of contact"
                 />
@@ -164,6 +182,9 @@ export default function AddEnquiryForm({
                   render={({ field }) => (
                     <PhoneInput
                       country={'in'}
+                      onlyCountries={['in']}
+                      disableDropdown={true}
+                      countryCodeEditable={false}
                       value={field.value}
                       onChange={field.onChange}
                       inputProps={{
@@ -334,16 +355,24 @@ export default function AddEnquiryForm({
         <div className={cn("grid grid-cols-1 gap-x-6 gap-y-5", isDrawer ? "sm:grid-cols-2" : "md:grid-cols-3")}>
           {/* Name */}
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200 ml-1">Company / Lead Name <span className="text-rose-500">*</span></label>
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200 ml-1">Lead Name <span className="text-rose-500">*</span></label>
             <div className="relative group">
               <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-blue-600 transition-colors" />
               <input
-                {...register('name')}
+                {...register('name', {
+                  onChange: (e) => {
+                    const val = e.target.value;
+                    if (contactAutoSyncRef.current || !String(getValues('contact_person') || '').trim()) {
+                      contactAutoSyncRef.current = true;
+                      setValue('contact_person', val);
+                    }
+                  },
+                })}
                 className={cn(
                   "w-full pl-11 pr-4 py-3 bg-slate-50 dark:bg-[#121212] border-2 border-slate-50 dark:border-[#27272A] rounded-2xl focus:bg-white dark:focus:bg-[#1A1A1A] focus:border-blue-600 dark:focus:border-blue-500 outline-none transition-all text-sm font-medium text-slate-800 dark:text-slate-100 shadow-sm",
                   errors.name && "border-rose-200 bg-rose-50"
                 )}
-                placeholder="Enter company or person name"
+                placeholder="Enter lead name"
               />
             </div>
             {errors.name && <p className="text-xs text-rose-500 font-bold ml-1">{errors.name.message}</p>}
@@ -355,7 +384,16 @@ export default function AddEnquiryForm({
             <div className="relative group">
               <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-blue-600 transition-colors" />
               <input
-                {...register('contact_person')}
+                {...register('contact_person', {
+                  onChange: (e) => {
+                    const val = e.target.value;
+                    if (!val.trim()) {
+                      contactAutoSyncRef.current = true;
+                    } else if (val !== getValues('name')) {
+                      contactAutoSyncRef.current = false;
+                    }
+                  },
+                })}
                 className="w-full pl-11 pr-4 py-3 bg-slate-50 dark:bg-[#121212] border-2 border-slate-50 dark:border-[#27272A] rounded-2xl focus:bg-white dark:focus:bg-[#1A1A1A] focus:border-blue-600 dark:focus:border-blue-500 outline-none transition-all text-sm font-medium text-slate-800 dark:text-slate-100 shadow-sm"
                 placeholder="Name of contact"
               />
@@ -372,6 +410,9 @@ export default function AddEnquiryForm({
                 render={({ field }) => (
                   <PhoneInput
                     country={'in'}
+                    onlyCountries={['in']}
+                    disableDropdown={true}
+                    countryCodeEditable={false}
                     value={field.value}
                     onChange={field.onChange}
                     inputProps={{
@@ -522,18 +563,18 @@ export default function AddEnquiryForm({
             type="submit"
             disabled={loading}
             className={cn(
-              "bg-blue-600 dark:bg-blue-600 text-white font-black shadow-xl shadow-blue-600/20 dark:shadow-none hover:bg-blue-500 dark:hover:bg-blue-500 transition-all flex items-center justify-center gap-3 group disabled:opacity-70 cursor-pointer",
+              "bg-blue-600 dark:bg-blue-600 text-white font-bold shadow-md shadow-blue-600/20 dark:shadow-none hover:bg-blue-500 dark:hover:bg-blue-500 transition-all inline-flex items-center justify-center gap-2 group disabled:opacity-70 cursor-pointer",
               isDrawer
-                ? "py-3 px-6 rounded-xl text-xs uppercase tracking-wider"
-                : "w-full md:w-auto md:min-w-[300px] py-4 px-10 rounded-2xl hover:-translate-y-1 active:translate-y-0 disabled:hover:translate-y-0 mx-auto"
+                ? "py-2.5 px-5 rounded-xl text-xs uppercase tracking-wider"
+                : "py-2.5 px-6 rounded-xl text-xs uppercase tracking-wider mx-auto"
             )}
           >
             {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Plus className="w-5 h-5 group-hover:scale-110 transition-transform" />
+              <Plus className="w-4 h-4 group-hover:scale-110 transition-transform" />
             )}
-            <span className={cn(isDrawer ? "text-xs" : "text-sm", "uppercase tracking-widest")}>{loading ? 'Creating...' : 'Add New Enquiry'}</span>
+            <span>{loading ? 'Creating...' : 'Add New Enquiry'}</span>
           </button>
         </div>
       </form>

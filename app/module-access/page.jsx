@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import NotFoundView from '@/components/NotFoundView';
 import {
   Settings2,
   Save,
   Loader2,
   Search,
-  ShieldAlert,
   CheckCircle2,
   EyeOff,
 } from 'lucide-react';
@@ -95,17 +95,7 @@ export default function ModuleAccessPage() {
   };
 
   if (!loading && user && !isSuperAdmin) {
-    return (
-      <div className="p-8 flex items-center justify-center min-h-[60vh]">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-sm">
-          <ShieldAlert className="w-10 h-10 text-rose-500 mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Super Admin Only</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Only a Super Admin can configure which CRM modules are visible in Role Access.
-          </p>
-        </div>
-      </div>
-    );
+    return <NotFoundView />;
   }
 
   const enabledCount = menus.filter((m) => m.show_in_role_access).length;

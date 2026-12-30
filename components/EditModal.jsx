@@ -120,6 +120,9 @@ export default function EditModal({ enquiry, onClose, onSaved }) {
                       render={({ field }) => (
                         <PhoneInput
                           country={'in'}
+                          onlyCountries={['in']}
+                          disableDropdown={true}
+                          countryCodeEditable={false}
                           value={field.value}
                           onChange={field.onChange}
                           inputProps={{

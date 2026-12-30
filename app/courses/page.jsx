@@ -48,7 +48,12 @@ function toInputDate(val) {
 }
 
 export default function CoursesPage() {
-  const { showToast } = useApp();
+  const { showToast, user, permissions } = useApp();
+  const isSuperAdmin = String(user?.role || '').toLowerCase().trim().replace(/\s+/g, '_') === 'super_admin';
+  const coursePerm = permissions?.find((p) => p.menu_path === '/courses' || p.menu_name === 'Courses');
+  const canAddCourse = isSuperAdmin ? true : Boolean(coursePerm?.can_add);
+  const canUpdateCourse = isSuperAdmin ? true : Boolean(coursePerm?.can_update);
+  const canDeleteCourse = isSuperAdmin ? true : Boolean(coursePerm?.can_delete);
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -194,14 +199,16 @@ export default function CoursesPage() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={openAddDrawer}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Add Course
-        </button>
+        {canAddCourse && (
+          <button
+            type="button"
+            onClick={openAddDrawer}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Add Course
+          </button>
+        )}
       </div>
 
       {/* Search */}
@@ -320,22 +327,26 @@ export default function CoursesPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditDrawer(course)}
-                          className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
-                          title="Edit Course"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(course)}
-                          className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                          title="Delete Course"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {canUpdateCourse && (
+                          <button
+                            type="button"
+                            onClick={() => openEditDrawer(course)}
+                            className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer"
+                            title="Edit Course"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+                        {canDeleteCourse && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(course)}
+                            className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            title="Delete Course"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -46,9 +46,11 @@ export default function FeeManagementTab({
   });
 
   // Fee & Discount edit state
+  const [courses, setCourses] = useState([]);
   const [editingFeeConfig, setEditingFeeConfig] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
   const [feeConfig, setFeeConfig] = useState({
+    course_id: '',
     course_fee: '',
     fee_discount: '',
     fee_note: '',
@@ -71,6 +73,10 @@ export default function FeeManagementTab({
 
   useEffect(() => {
     setMounted(true);
+    fetch('/api/courses')
+      .then((r) => r.json())
+      .then((d) => setCourses(d.courses || []))
+      .catch(() => {});
   }, []);
 
   const fetchFees = useCallback(async () => {
@@ -82,6 +88,7 @@ export default function FeeManagementTab({
       if (res.ok) {
         setSummary(data);
         setFeeConfig({
+          course_id: String(data.course_id ?? opportunity?.course_id ?? ''),
           course_fee: String(data.course_fee ?? 0),
           fee_discount: String(data.fee_discount ?? 0),
           fee_note: data.fee_note || '',
@@ -122,6 +129,7 @@ export default function FeeManagementTab({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          course_id: feeConfig.course_id ? Number(feeConfig.course_id) : undefined,
           course_fee: Number(feeConfig.course_fee || 0),
           fee_discount: Number(feeConfig.fee_discount || 0),
           fee_note: feeConfig.fee_note,
@@ -274,7 +282,7 @@ export default function FeeManagementTab({
         <div className="flex items-center justify-between gap-2 mb-3">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Fee &amp; Discount Details
+              Course, Fee &amp; Discount Details
             </h3>
             {!editingFeeConfig && summary.fee_note && (
               <p className="text-xs text-slate-500 mt-0.5">Note: {summary.fee_note}</p>
@@ -287,13 +295,40 @@ export default function FeeManagementTab({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
-              Edit Fee / Discount
+              Edit Course / Fee / Discount
             </button>
           )}
         </div>
 
         {editingFeeConfig && (
-          <form noValidate onSubmit={handleSaveFeeConfig} className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <form noValidate onSubmit={handleSaveFeeConfig} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Course</label>
+              <select
+                value={feeConfig.course_id}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const matched = courses.find((c) => String(c.course_id) === nextId);
+                  setFeeConfig((p) => ({
+                    ...p,
+                    course_id: nextId,
+                    course_fee: matched ? String(matched.fees ?? 0) : p.course_fee,
+                  }));
+                  setFeeConfigErrors((p) => ({ ...p, course_fee: undefined }));
+                }}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-medium"
+              >
+                <option value="">Select Course...</option>
+                {courses.map((c) => (
+                  <option key={c.course_id} value={String(c.course_id)}>
+                    {c.course_name}
+                    {c.batch ? ` (${c.batch})` : ''}
+                    {c.fees !== undefined && c.fees !== null ? ` — ₹${Number(c.fees).toLocaleString('en-IN')}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Fee (₹)</label>
               <input
@@ -349,7 +384,7 @@ export default function FeeManagementTab({
               />
             </div>
 
-            <div className="md:col-span-3 flex items-center justify-end gap-2 pt-1">
+            <div className="lg:col-span-4 flex items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setEditingFeeConfig(false)}

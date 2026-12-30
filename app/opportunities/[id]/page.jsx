@@ -77,6 +77,8 @@ export default function OpportunityDetailsPage() {
   const normalizedRole = String(user?.role || '').toLowerCase().trim().replace(/\s+/g, '_');
   const isSuperAdmin = normalizedRole === 'super_admin';
   const isAdmin = normalizedRole === 'admin' || isSuperAdmin;
+  const oppPerm = permissions?.find((p) => p.menu_path === '/opportunities' || p.menu_name === 'Opportunities');
+  const canUpdateOpp = isSuperAdmin ? true : Boolean(oppPerm?.can_update);
   const feePerm = permissions?.find((p) => p.menu_name === 'Fee Management');
   const canViewFee = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_view) : isAdmin);
   const canAddFeePayment = isSuperAdmin ? true : (feePerm ? Boolean(feePerm.can_add ?? feePerm.can_create) : isAdmin);
@@ -256,14 +258,16 @@ export default function OpportunityDetailsPage() {
                 Email
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setShowEditModal(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              Edit Opportunity
-            </button>
+            {canUpdateOpp && (
+              <button
+                type="button"
+                onClick={() => setShowEditModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Edit Opportunity
+              </button>
+            )}
           </div>
         </div>
 
