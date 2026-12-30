@@ -132,6 +132,7 @@ export default function OpportunitiesPage() {
     : ['admin', 'super_admin'].includes(String(currentUser?.role || '').toLowerCase());
 
   const isSuperAdmin = String(currentUser?.role || '').toLowerCase().trim().replace(/\s+/g, '_') === 'super_admin';
+  const isAdminRole = isSuperAdmin || String(currentUser?.role || '').toLowerCase().trim() === 'admin';
   const oppPerm = currentUser?.permissions?.find((p) => p.menu_path === '/opportunities' || p.menu_name === 'Opportunities');
   const canAddOpp = isSuperAdmin ? true : Boolean(oppPerm?.can_add);
   const canUpdateOpp = isSuperAdmin ? true : Boolean(oppPerm?.can_update);
@@ -139,7 +140,7 @@ export default function OpportunitiesPage() {
   const leadAssignPerm = currentUser?.permissions?.find((p) => p.menu_name === 'Lead Assign');
   const hasLeadAssignAccess = isSuperAdmin
     ? true
-    : (leadAssignPerm ? Boolean(leadAssignPerm.can_view || leadAssignPerm.can_add || leadAssignPerm.can_update) : isAdmin);
+    : (leadAssignPerm ? Boolean(leadAssignPerm.can_view || leadAssignPerm.can_add || leadAssignPerm.can_update) : isAdminRole);
 
   const fetchOpportunities = useCallback(async () => {
     setLoading(true);
