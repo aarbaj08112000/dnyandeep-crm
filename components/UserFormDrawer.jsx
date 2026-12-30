@@ -5,6 +5,14 @@ import { useApp } from '@/context/AppContext';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 
+function normalizePhoneForInput(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+  return digits;
+}
+
 export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
   const { showToast, user: currentUser } = useApp();
   const isSuperAdmin = (currentUser?.role || '').toLowerCase().replace(/\s+/g, '_') === 'super_admin';
@@ -36,7 +44,7 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
         name: user.name || '',
         email: user.email || '',
         username: user.name || '', // Using name as username based on screenshot
-        mobile: user.mobile || '',
+        mobile: normalizePhoneForInput(user.mobile),
         password: '', // don't pre-fill password usually
         role: user.role || 'user',
         status:

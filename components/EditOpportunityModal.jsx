@@ -11,6 +11,14 @@ import 'react-phone-input-2/lib/style.css';
 import { useApp } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 
+function normalizePhoneForInput(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+  return digits;
+}
+
 const schema = z.object({
   name: z.string().min(2, 'Name is required'),
   contact_person: z.string().optional(),
@@ -40,7 +48,7 @@ export default function EditOpportunityModal({ opportunity, onClose, onSaved }) 
     defaultValues: {
       name: opportunity.name || '',
       contact_person: opportunity.contact_person || '',
-      mobile_number: opportunity.mobile_number || '',
+      mobile_number: normalizePhoneForInput(opportunity.mobile_number),
       email: opportunity.email || '',
       address: opportunity.address || '',
       comment: opportunity.comment || '',

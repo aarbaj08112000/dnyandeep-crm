@@ -14,6 +14,14 @@ import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 import SidePanelHeader from './SidePanelHeader';
 
+function normalizePhoneForInput(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+  return digits;
+}
+
 const schema = z.object({
   name: z.string().min(2, 'Name is required'),
   contact_person: z.string().optional(),
@@ -35,7 +43,7 @@ export default function EditModal({ enquiry, onClose, onSaved }) {
       name: enquiry.name,
       contact_person: enquiry.contact_person || '',
       lead_source: enquiry.lead_source || 'Direct',
-      mobile_number: enquiry.mobile_number,
+      mobile_number: normalizePhoneForInput(enquiry.mobile_number),
       email: enquiry.email || '',
       address: enquiry.address || '',
       comment: enquiry.comment || '',

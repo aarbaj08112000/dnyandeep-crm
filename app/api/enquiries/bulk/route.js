@@ -32,10 +32,19 @@ export async function POST(req) {
         VALUES ?
       `;
       
+      const normalizeMobileNumber = (raw) => {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.length === 10) return `91${digits}`;
+        if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+        if (digits.startsWith('91') && digits.length >= 12) return digits;
+        return digits.length > 10 ? `91${digits.slice(-10)}` : digits;
+      };
+
       const values = data.map(item => [
         item.name,
         item.contact_person || '',
-        item.mobile || item.mobile_number,
+        normalizeMobileNumber(item.mobile || item.mobile_number),
         item.email || '',
         item.address || '',
         item.comment || '',

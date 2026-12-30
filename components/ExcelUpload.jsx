@@ -31,18 +31,31 @@ export default function ExcelUpload() {
           const ws = wb.Sheets[wsname];
           const jsonData = XLSX.utils.sheet_to_json(ws);
 
-          const normalized = jsonData.map(row => ({
-            name: row.Name || row.name || '',
-            contact_person: row['Contact Person'] || row.contact_person || '',
-            mobile_number: String(row['Mobile Number'] || row.Mobile || row.mobile || row.mobile_number || '').replace(/\D/g, '').slice(-10),
-            email: row.Email || row.email || '',
-            address: row.Address || row.address || '',
-            comment: row.Comment || row.comment || '',
-            type: row.Type || row.type || 'Other',
-            lead_source: row.Source || row.source || row['Lead Source'] || row.lead_source || 'Direct',
-            msg_sent: 'No',
-            status: 'Pending'
-          })).filter(row => row.name && row.mobile_number.length === 10);
+          const normalizeMobileNumber = (raw) => {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (digits.length === 10) return `91${digits}`;
+            if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+            if (digits.startsWith('91') && digits.length >= 12) return digits;
+            return digits.length > 10 ? `91${digits.slice(-10)}` : digits;
+          };
+
+          const normalized = jsonData.map(row => {
+            const rawMobile = row['Mobile Number'] || row.Mobile || row.mobile || row.mobile_number || '';
+            const normalizedMobile = normalizeMobileNumber(rawMobile);
+            return {
+              name: row.Name || row.name || '',
+              contact_person: row['Contact Person'] || row.contact_person || '',
+              mobile_number: normalizedMobile,
+              email: row.Email || row.email || '',
+              address: row.Address || row.address || '',
+              comment: row.Comment || row.comment || '',
+              type: row.Type || row.type || 'Other',
+              lead_source: row.Source || row.source || row['Lead Source'] || row.lead_source || 'Direct',
+              msg_sent: 'No',
+              status: 'Pending'
+            };
+          }).filter(row => row.name && row.mobile_number.replace(/\D/g, '').length >= 10);
 
           if (normalized.length === 0) {
             throw new Error('No valid enquiries found. Check headers (Name, Mobile Number).');
