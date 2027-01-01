@@ -5,32 +5,25 @@ import { UserPlus, FileSpreadsheet, Download } from 'lucide-react';
 import AddEnquiryForm from '@/components/AddEnquiryForm';
 import ExcelUpload from '@/components/ExcelUpload';
 import { cn } from '@/lib/utils';
-import * as XLSX from 'xlsx';
 import { useApp } from '@/context/AppContext';
 
 export default function AddPage() {
   const [tab, setTab] = useState('manual');
   const { showToast } = useApp();
 
-  const downloadSample = () => {
+  const downloadSample = async () => {
     try {
-      const data = [
-        {
-          Name: 'Example Name',
-          'Contact Person': 'John Doe',
-          'Mobile Number': '9876543210',
-          Email: 'example@email.com',
-          Address: '123 Main St, City',
-          Comment: 'Looking for info',
-          Type: 'School',
-          Source: 'Website',
-        },
-      ];
-
-      const ws = XLSX.utils.json_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Sample');
-      XLSX.writeFile(wb, 'Enquiry_Sample.xlsx');
+      const res = await fetch('/api/enquiries/sample');
+      if (!res.ok) throw new Error('Download failed');
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Enquiry_Sample.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
       showToast('Sample Excel downloaded!', 'success');
     } catch (err) {
       showToast('Download failed', 'error');

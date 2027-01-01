@@ -14,10 +14,12 @@ export async function POST(req) {
     // Get user info from token
     const token = req.cookies.get('token')?.value;
     let userId = null;
+    let userRole = '';
     if (token) {
       try {
         const { payload } = await jwtVerify(token, JWT_SECRET);
         userId = payload.userId;
+        userRole = payload.role || '';
       } catch (e) {
         console.error('Token verification failed in bulk POST:', e);
       }
@@ -25,6 +27,33 @@ export async function POST(req) {
 
     const connection = await pool.getConnection();
     try {
+      if (userId) {
+        const [uRows] = await connection.query(
+          'SELECT role FROM user_master WHERE user_id = ? LIMIT 1',
+          [userId]
+        );
+        if (uRows?.[0]?.role) {
+          userRole = uRows[0].role;
+        }
+      }
+
+      const normRole = String(userRole || '').toLowerCase().trim().replace(/\s+/g, '_');
+      const isPrivileged = ['admin', 'super_admin', 'manager'].includes(normRole);
+
+      const salesMap = new Map();
+      if (isPrivileged) {
+        const [salesRows] = await connection.query(
+          `SELECT user_id, user_name, email
+           FROM user_master
+           WHERE LOWER(REPLACE(TRIM(COALESCE(role, '')), ' ', '_')) = 'sales'`
+        );
+        for (const s of salesRows || []) {
+          if (s.user_name) salesMap.set(String(s.user_name).trim().toLowerCase(), s.user_id);
+          if (s.email) salesMap.set(String(s.email).trim().toLowerCase(), s.user_id);
+          salesMap.set(String(s.user_id), s.user_id);
+        }
+      }
+
       await connection.beginTransaction();
 
       const sql = `
@@ -41,20 +70,32 @@ export async function POST(req) {
         return digits.length > 10 ? `91${digits.slice(-10)}` : digits;
       };
 
-      const values = data.map(item => [
-        item.name,
-        item.contact_person || '',
-        normalizeMobileNumber(item.mobile || item.mobile_number),
-        item.email || '',
-        item.address || '',
-        item.comment || '',
-        item.type || 'Other',
-        item.lead_source || 'Direct',
-        (item.msg_sent === true || item.msg_sent === 'Yes') ? 'Yes' : 'No',
-        item.status || 'Pending',
-        userId,
-        userId
-      ]);
+      const values = data.map(item => {
+        let assignedTo = null;
+        if (isPrivileged) {
+          const spKey = String(item.sales_person || item.salesperson || '').trim().toLowerCase();
+          if (spKey && salesMap.has(spKey)) {
+            assignedTo = salesMap.get(spKey);
+          }
+        } else {
+          assignedTo = userId;
+        }
+
+        return [
+          item.name,
+          item.contact_person || '',
+          normalizeMobileNumber(item.mobile || item.mobile_number),
+          item.email || '',
+          item.address || '',
+          item.comment || '',
+          item.type || 'Other',
+          item.lead_source || 'Direct',
+          (item.msg_sent === true || item.msg_sent === 'Yes') ? 'Yes' : 'No',
+          item.status || 'Pending',
+          userId,
+          assignedTo
+        ];
+      });
 
       await connection.query(sql, [values]);
       await connection.commit();

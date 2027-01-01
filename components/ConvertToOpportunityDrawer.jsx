@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useRouter } from 'next/navigation';
 import { Target, X, BookOpen, ChevronDown, Loader2, Phone, Mail, User, Briefcase, CheckCircle2 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { formatLeadCode } from '@/lib/utils';
@@ -18,6 +19,7 @@ export default function ConvertToOpportunityDrawer({ enquiry, onClose, onConvert
   const [loading, setLoading] = useState(false);
   const [formErrors, setFormErrors] = useState({});
   const { showToast, showLoader, companySettings } = useApp();
+  const router = useRouter();
 
   useEffect(() => {
     setMounted(true);
@@ -92,6 +94,7 @@ export default function ConvertToOpportunityDrawer({ enquiry, onClose, onConvert
       showToast('Enquiry converted to Opportunity!', 'success');
       if (onConverted) onConverted(data);
       onClose();
+      router.push(data?.id ? `/opportunities/${data.id}` : '/opportunities');
     } catch (err) {
       showToast(err.message, 'error');
     } finally {

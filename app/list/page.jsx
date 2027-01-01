@@ -35,7 +35,7 @@ import {
 import { useApp } from '@/context/AppContext';
 import { useCalling } from '@/context/CallingContext';
 import { Card, CardContent } from '@/components/Card';
-import { cn, formatLeadCode } from '@/lib/utils';
+import { cn, formatLeadCode, formatOpportunityCode } from '@/lib/utils';
 import EmailModal from '@/components/EmailModal';
 import EditModal from '@/components/EditModal';
 import AssignModal from '@/components/AssignModal';
@@ -160,7 +160,7 @@ export default function ListPage() {
         status,
         assignedTo,
         page: page.toString(),
-        limit: '10',
+        limit: '12',
         _t: Date.now().toString()
       });
       const response = await fetch(`/api/enquiries?${query}`);
@@ -839,14 +839,24 @@ export default function ListPage() {
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setPreviewEnquiry(item)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-blue-600)] cursor-pointer"
-                      >
-                        View Details
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                      {item.opportunity_id ? (
+                        <Link
+                          href={`/opportunities/${item.opportunity_id}`}
+                          className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 px-2 py-0.5 rounded-full hover:opacity-85 no-underline hover:no-underline truncate cursor-pointer"
+                          title="Open Opportunity Details"
+                        >
+                          {formatOpportunityCode(item.opportunity_id, item.opportunity_added_date || item.added_date, companySettings)}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewEnquiry(item)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-blue-600)] cursor-pointer"
+                        >
+                          View Details
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -871,7 +881,7 @@ export default function ListPage() {
               <span className="font-semibold text-slate-700 dark:text-slate-200">Page {page}</span>
               <button
                 type="button"
-                disabled={page * 10 >= total}
+                disabled={page * 12 >= total}
                 onClick={() => setPage((p) => p + 1)}
                 className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50"
               >
@@ -1138,7 +1148,7 @@ export default function ListPage() {
             <span className="text-sm font-medium px-2">Page {page}</span>
             <button
               onClick={() => setPage(p => p + 1)}
-              disabled={page * 10 >= total}
+              disabled={page * 12 >= total}
               className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-white dark:bg-slate-900 disabled:opacity-40 transition-all"
             >
               <ChevronRight className="w-5 h-5" />

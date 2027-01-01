@@ -113,7 +113,7 @@ export default function OpportunitiesPage() {
   useEffect(() => {
     fetch('/api/auth/me')
       .then((r) => r.json())
-      .then((d) => setCurrentUser(d.user || d))
+      .then((d) => setCurrentUser(d.user ? { ...d.user, permissions: d.permissions || [] } : d))
       .catch(() => {});
 
     fetch('/api/courses')
@@ -734,28 +734,28 @@ export default function OpportunitiesPage() {
           <div className="overflow-x-auto overflow-y-visible">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  <th className="px-6 py-4">Code</th>
-                  <th className="px-6 py-4">Opportunity Info</th>
-                  <th className="px-6 py-4">Course</th>
-                  <th className="px-6 py-4">Email</th>
-                  <th className="px-6 py-4">Type</th>
-                  <th className="px-6 py-4">Assigned</th>
-                  <th className="px-6 py-4">Msg Sent</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 text-right">Action</th>
+                <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                  <th className="px-4 py-3.5">Code</th>
+                  <th className="px-4 py-3.5">Opportunity Info</th>
+                  <th className="px-4 py-3.5">Course</th>
+                  <th className="px-4 py-3.5">Email</th>
+                  <th className="px-4 py-3.5">Type</th>
+                  <th className="px-4 py-3.5">Assigned</th>
+                  <th className="px-4 py-3.5">Msg Sent</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                 {loading ? (
                   <tr>
-                    <td colSpan={9} className="px-6 py-20 text-center">
+                    <td colSpan={9} className="px-4 py-20 text-center">
                       <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mx-auto" />
                     </td>
                   </tr>
                 ) : opportunities.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-6 py-12 text-center text-slate-400">
+                    <td colSpan={9} className="px-4 py-12 text-center text-slate-400">
                       No opportunities found.
                     </td>
                   </tr>
@@ -764,7 +764,7 @@ export default function OpportunitiesPage() {
                     const oppAsEnquiry = { ...opp, enquiry_id: opp.opportunity_id, isOpportunity: true };
                     return (
                       <tr key={opp.opportunity_id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="px-6 py-4 font-bold text-indigo-600 text-xs">
+                        <td className="px-4 py-3.5 font-bold text-indigo-600 text-xs whitespace-nowrap">
                           <button type="button" onClick={() => setPreviewOpp(oppAsEnquiry)} className="hover:underline cursor-pointer block">
                             {formatOpportunityCode(opp.opportunity_id, opp.added_date, companySettings)}
                           </button>
@@ -772,20 +772,20 @@ export default function OpportunitiesPage() {
                             <button
                               type="button"
                               onClick={() => openSourceLeadDrawer(opp)}
-                              className="mt-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer block"
+                              className="mt-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer block whitespace-nowrap"
                               title="Open Source Lead Details"
                             >
                               Lead: {formatLeadCode(opp.enquiry_id, opp.enquiry_added_date || opp.added_date, companySettings)}
                             </button>
                           )}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3.5">
                           <div className="font-semibold text-slate-900 dark:text-slate-100">{opp.name}</div>
                           <div className="text-xs text-slate-400">
                             {opp.mobile_number || '-'}{opp.contact_person ? ` | ${opp.contact_person}` : ''}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-xs">
+                        <td className="px-4 py-3.5 text-xs whitespace-nowrap">
                           {opp.course_name ? (
                             <div>
                               <span className="font-semibold text-slate-700 dark:text-slate-200">{opp.course_name}</span>
@@ -793,40 +793,40 @@ export default function OpportunitiesPage() {
                             </div>
                           ) : '-'}
                         </td>
-                        <td className="px-6 py-4 text-xs text-slate-600 dark:text-slate-300">{opp.email || '-'}</td>
-                        <td className="px-6 py-4">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium">
+                        <td className="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300">{opp.email || '-'}</td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium whitespace-nowrap">
                             {opp.type || 'Other'}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
                           {opp.assignee_name ? (
-                            <span className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 text-xs font-semibold">
+                            <span className="inline-block px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 text-xs font-semibold whitespace-nowrap">
                               {opp.assignee_name}
                             </span>
                           ) : (
                             <span className="text-xs text-slate-400">Unassigned</span>
                           )}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => { setSelectedOpp(oppAsEnquiry); setShowStatusModal(true); }}
                             className={cn(
-                              'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border cursor-pointer',
+                              'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase border cursor-pointer whitespace-nowrap',
                               msgSentColors[opp.msg_sent] || msgSentColors.No
                             )}
                           >
                             {msgSentLabels[opp.msg_sent] || 'Not Sent'}
                           </button>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
                           <div className="relative" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => setOpenStatusId(openStatusId === opp.opportunity_id ? null : opp.opportunity_id)}
                               className={cn(
-                                'px-3 py-1 rounded-full text-xs font-bold border cursor-pointer',
+                                'px-3 py-1 rounded-full text-xs font-bold border cursor-pointer whitespace-nowrap',
                                 statusColors[opp.status] || statusColors.Pending
                               )}
                             >

@@ -52,6 +52,7 @@ export default function ExcelUpload() {
               comment: row.Comment || row.comment || '',
               type: row.Type || row.type || 'Other',
               lead_source: row.Source || row.source || row['Lead Source'] || row.lead_source || 'Direct',
+              sales_person: String(row['Sales Person'] || row.Salesperson || row.sales_person || row.salesperson || '').trim(),
               msg_sent: 'No',
               status: 'Pending'
             };
@@ -151,6 +152,7 @@ export default function ExcelUpload() {
                   <th className="px-6 py-4 font-black text-slate-800 dark:text-slate-100">NAME</th>
                   <th className="px-6 py-4 font-black text-slate-800 dark:text-slate-100 text-center">MOBILE</th>
                   <th className="px-6 py-4 font-black text-slate-800 dark:text-slate-100">TYPE</th>
+                  <th className="px-6 py-4 font-black text-slate-800 dark:text-slate-100">SALES PERSON</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -161,6 +163,9 @@ export default function ExcelUpload() {
                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300 text-center font-mono">{row.mobile_number}</td>
                     <td className="px-6 py-4">
                       <span className="px-3 py-1 bg-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider text-slate-500">{row.type}</span>
+                    </td>
+                    <td className="px-6 py-4 text-slate-600 dark:text-slate-300 text-xs">
+                      {row.sales_person || <span className="text-slate-400">—</span>}
                     </td>
                   </tr>
                 ))}

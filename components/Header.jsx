@@ -335,7 +335,7 @@ export default function Header({ isCollapsed, setIsCollapsed, user }) {
           isOpen={isProfileDrawerOpen}
           userId={user.userId || user.id}
           onClose={() => setIsProfileDrawerOpen(false)}
-          onEdit={(u) => { setIsProfileDrawerOpen(false); setIsEditDrawerOpen(true); }}
+          onLogout={handleLogout}
         />
       )}
 

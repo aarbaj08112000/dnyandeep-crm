@@ -32,7 +32,9 @@ export async function GET(req) {
     console.log(`[API] User: ${userId}, Role: ${role}, assignedTo: ${assignedTo}`);
 
     let sql = `
-      SELECT e.*, u.user_name as assignee_name 
+      SELECT e.*, u.user_name as assignee_name,
+             (SELECT o.opportunity_id FROM opportunities o WHERE o.enquiry_id = e.enquiry_id ORDER BY o.opportunity_id DESC LIMIT 1) as opportunity_id,
+             (SELECT o.added_date FROM opportunities o WHERE o.enquiry_id = e.enquiry_id ORDER BY o.opportunity_id DESC LIMIT 1) as opportunity_added_date
       FROM enquiries e
       LEFT JOIN user_master u ON e.assigned_to = u.user_id
       WHERE (e.name LIKE ? OR e.mobile_number LIKE ?)
