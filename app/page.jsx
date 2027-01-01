@@ -125,12 +125,18 @@ export default function Dashboard() {
 
         const normRole = String(user?.role || '').toLowerCase().replace(/\s+/g, '_');
         const isAdminUser = normRole === 'admin' || normRole === 'super_admin';
+        const myUid = Number(user?.userId || user?.id);
+        const visibleUserCount = isAdminUser
+          ? (users.length || 0)
+          : normRole === 'manager'
+            ? (users.filter((u) => Number(u.user_id) === myUid || Number(u.manager_id) === myUid).length || 1)
+            : 1;
 
         setQuickStats({
           calls: callsData.total || 0,
           emails: sentLogs.length || 0,
           scheduled: scheduled.length || 0,
-          users: isAdminUser ? (users.length || 0) : 1
+          users: visibleUserCount
         });
 
         // 1. Top Stats

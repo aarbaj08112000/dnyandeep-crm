@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { jwtVerify } from 'jose';
 import { formatLeadCode } from '@/lib/utils';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 
@@ -14,7 +15,7 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const role = (payload.role || '').toString().toLowerCase();
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, payload.role);
 
     // Ensure lid column exists
     try {
@@ -38,10 +39,15 @@ export async function GET(req) {
     `;
     const params = [];
 
-    if (role !== 'admin') {
-      // Force filter contacts: Only show contacts whose phone exists in the user's assigned enquiries or added by the user
-      sql += ` LEFT JOIN enquiries e ON e.mobile_number = c.phone WHERE e.assigned_to = ? OR c.added_by = ? `;
-      params.push(userId, userId);
+    if (!isAdmin) {
+      if (userIds.length > 0) {
+        const ph = userIds.map(() => '?').join(',');
+        // Force filter contacts: Only show contacts whose phone exists in visible users' assigned enquiries or added by visible users
+        sql += ` LEFT JOIN enquiries e ON e.mobile_number = c.phone WHERE e.assigned_to IN (${ph}) OR c.added_by IN (${ph}) `;
+        params.push(...userIds, ...userIds);
+      } else {
+        sql += ` WHERE 1=0 `;
+      }
     }
 
     sql += ` ORDER BY last_timestamp DESC`;

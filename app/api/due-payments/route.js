@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { jwtVerify } from 'jose';
 import { getUpcomingInstallmentRows } from '@/lib/installmentReminder';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 export const dynamic = 'force-dynamic';
@@ -15,8 +16,7 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const role = String(payload.role || '').toLowerCase().replace(/\s+/g, '_');
-    const isAdmin = role === 'admin' || role === 'super_admin';
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, payload.role);
 
     let days = 4;
     try {
@@ -31,12 +31,17 @@ export async function GET(req) {
 
     let items = await getUpcomingInstallmentRows(days);
     if (!isAdmin) {
-      const [oppIds] = await pool.query(
-        'SELECT opportunity_id FROM opportunities WHERE assigned_to = ? OR added_by = ?',
-        [userId, userId]
-      );
-      const allowedSet = new Set((oppIds || []).map((r) => r.opportunity_id));
-      items = items.filter((item) => allowedSet.has(item.opportunity_id));
+      if (userIds.length > 0) {
+        const ph = userIds.map(() => '?').join(',');
+        const [oppIds] = await pool.query(
+          `SELECT opportunity_id FROM opportunities WHERE assigned_to IN (${ph}) OR added_by IN (${ph})`,
+          [...userIds, ...userIds]
+        );
+        const allowedSet = new Set((oppIds || []).map((r) => r.opportunity_id));
+        items = items.filter((item) => allowedSet.has(item.opportunity_id));
+      } else {
+        items = [];
+      }
     }
 
     const totalRemaining = items.reduce((sum, r) => sum + Number(r.remaining_fee || 0), 0);

@@ -21,7 +21,8 @@ export default function WhatsAppWebMessenger() {
   const [messageToDelete, setMessageToDelete] = useState(null);
   const [qrCode, setQrCode] = useState(null);
   const { user } = useApp();
-  const isAdmin = user?.role === 'admin';
+  const normRole = String(user?.role || '').toLowerCase().replace(/\s+/g, '_');
+  const isAdmin = normRole === 'admin' || normRole === 'super_admin';
 
   // ─── Contacts / Conversations ─────────────────────────────────────────
   const [conversations, setConversations] = useState([]);
@@ -953,7 +954,7 @@ export default function WhatsAppWebMessenger() {
                   <span className="text-[12px] text-slate-500 font-medium">
                     {activeContact.phone}
                   </span>
-                  {(user?.role === 'admin' || user?.role === 'manager') && activeContact.addedByName && (
+                  {(isAdmin || normRole === 'manager') && activeContact.addedByName && (
                     <button
                       onClick={(e) => { e.stopPropagation(); setViewingUserId(activeContact.addedById); setIsUserDrawerOpen(true); }}
                       className="text-[9px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider shadow-sm border border-indigo-100 hover:bg-indigo-100 transition-colors cursor-pointer"
@@ -962,7 +963,7 @@ export default function WhatsAppWebMessenger() {
                     </button>
                   )}
                 </div>
-                {(user?.role === 'admin' || user?.role === 'manager') && activeContact.enquiry_id && (
+                {(isAdmin || normRole === 'manager') && activeContact.enquiry_id && (
                   <button
                     onClick={(e) => { e.stopPropagation(); handleViewLead(activeContact.rawEnquiryId || activeContact.enquiry_id); }}
                     className="text-[12px] font-bold text-indigo-600 mt-0.5 text-left hover:underline transition-all cursor-pointer w-fit"
@@ -1152,7 +1153,7 @@ export default function WhatsAppWebMessenger() {
               <p className="text-[15px] text-slate-700 font-medium">Customer</p>
             </div>
             
-            {(user?.role === 'admin' || user?.role === 'manager') && activeContact.enquiry_id && (
+            {(isAdmin || normRole === 'manager') && activeContact.enquiry_id && (
               <div>
                 <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Lead Code</label>
                 <div className="text-[14px] font-bold text-indigo-600 bg-indigo-50 inline-block px-3.5 py-1.5 rounded-lg border border-indigo-100 shadow-sm">
@@ -1161,7 +1162,7 @@ export default function WhatsAppWebMessenger() {
               </div>
             )}
             
-            {(user?.role === 'admin' || user?.role === 'manager') && activeContact.addedByName && (
+            {(isAdmin || normRole === 'manager') && activeContact.addedByName && (
               <div>
                 <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Added By</label>
                 <div className="flex items-center gap-3 text-[15px] font-semibold text-slate-700 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">

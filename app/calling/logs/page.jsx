@@ -63,7 +63,7 @@ export default function CallLogsPage() {
       if (filters.notes) queryParams.append('notes', filters.notes);
       queryParams.append('page', page);
       queryParams.append('limit', limit);
-      
+
       const response = await fetch(`/api/smartoperator/logs?${queryParams.toString()}`);
       const data = await response.json();
       if (response.ok) {
@@ -279,57 +279,57 @@ export default function CallLogsPage() {
                       {new Date(log.created_at).toLocaleString()}
                     </td>
                     <td className="px-6 py-4 font-medium text-indigo-600">
-                      {String(log.source_type).toUpperCase() === 'LEAD' && log.source_id 
+                      {String(log.source_type).toUpperCase() === 'LEAD' && log.source_id
                         ? (
-                            <button 
-                              onClick={async () => {
-                                const fallback = {
-                                  enquiry_id: log.source_id,
-                                  name: log.lead_company_name || '',
-                                  contact_person: log.lead_contact_name || '',
-                                  mobile_number: log.lead_mobile || log.to_number || '',
-                                  email: log.lead_email || '',
-                                  address: log.lead_address || '',
-                                  comment: log.lead_comment || '',
-                                  type: log.lead_type || 'Other',
-                                  status: log.lead_status || 'Pending',
-                                  created_at: log.created_at,
-                                };
-                                setSelectedEnquiry(fallback);
-                                try {
-                                  const res = await fetch(`/api/enquiries/${log.source_id}`);
-                                  if (res.ok) {
-                                    const data = await res.json();
-                                    if (data?.enquiry) {
-                                      setSelectedEnquiry(data.enquiry);
-                                    } else if (data?.enquiry_id) {
-                                      setSelectedEnquiry(data);
-                                    }
+                          <button
+                            onClick={async () => {
+                              const fallback = {
+                                enquiry_id: log.source_id,
+                                name: log.lead_company_name || '',
+                                contact_person: log.lead_contact_name || '',
+                                mobile_number: log.lead_mobile || log.to_number || '',
+                                email: log.lead_email || '',
+                                address: log.lead_address || '',
+                                comment: log.lead_comment || '',
+                                type: log.lead_type || 'Other',
+                                status: log.lead_status || 'Pending',
+                                created_at: log.created_at,
+                              };
+                              setSelectedEnquiry(fallback);
+                              try {
+                                const res = await fetch(`/api/enquiries/${log.source_id}`);
+                                if (res.ok) {
+                                  const data = await res.json();
+                                  if (data?.enquiry) {
+                                    setSelectedEnquiry(data.enquiry);
+                                  } else if (data?.enquiry_id) {
+                                    setSelectedEnquiry(data);
                                   }
-                                } catch {}
-                              }}
-                              className="hover:underline cursor-pointer"
-                            >
-                              {formatLeadCode(log.source_id, log.created_at, companySettings)}
-                            </button>
-                          )
+                                }
+                              } catch { }
+                            }}
+                            className="hover:underline cursor-pointer"
+                          >
+                            {formatLeadCode(log.source_id, log.created_at, companySettings)}
+                          </button>
+                        )
                         : log.display_number ? (
-                            <button
-                              type="button"
-                              onClick={() => setAddEnquiryCall({
-                                id: log.id,
-                                number: log.display_number,
-                                notes: log.call_notes || '',
-                              })}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                              <UserPlus className="w-3.5 h-3.5" />
-                              Add Enquiry
-                            </button>
-                          ) : '-'}
+                          <button
+                            type="button"
+                            onClick={() => setAddEnquiryCall({
+                              id: log.id,
+                              number: log.display_number,
+                              notes: log.call_notes || '',
+                            })}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            Add Enquiry
+                          </button>
+                        ) : '-'}
                     </td>
                     <td className="px-6 py-4 font-medium text-indigo-600">
-                      <button 
+                      <button
                         onClick={() => setSelectedUserId(log.user_id)}
                         className="hover:underline transition-colors cursor-pointer text-left"
                       >
@@ -362,11 +362,10 @@ export default function CallLogsPage() {
                           )}
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{log.display_number}</span>
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${
-                              log.direction === 'incoming'
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                            }`}>
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${log.direction === 'incoming'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                              }`}>
                               {log.direction === 'incoming' ? 'Incoming' : 'Outgoing'}
                             </span>
                           </div>
@@ -374,13 +373,12 @@ export default function CallLogsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                        log.status === 'completed' ? 'bg-emerald-100 text-emerald-700' :
+                      <span className={`px-2 py-1 rounded text-xs font-semibold ${log.status === 'completed' ? 'bg-emerald-100 text-emerald-700' :
                         ['no-answer', 'unanswered', 'busy', 'unavailable', 'timeout'].includes(log.status) ? 'bg-amber-100 text-amber-700' :
-                        ['failed', 'rejected', 'cancelled'].includes(log.status) ? 'bg-red-100 text-red-700' :
-                        log.status === 'in-progress' ? 'bg-blue-100 text-blue-700' :
-                        'bg-slate-100 text-slate-700 dark:text-slate-200'
-                      }`}>
+                          ['failed', 'rejected', 'cancelled'].includes(log.status) ? 'bg-red-100 text-red-700' :
+                            log.status === 'in-progress' ? 'bg-blue-100 text-blue-700' :
+                              'bg-slate-100 text-slate-700 dark:text-slate-200'
+                        }`}>
                         {log.status || 'unknown'}
                       </span>
                     </td>
@@ -411,13 +409,13 @@ export default function CallLogsPage() {
                     </td>
                     <td className="px-6 py-4">
                       {log.recording_url ? (
-                        <audio 
-                          controls 
+                        <audio
+                          controls
                           src={
                             log.recording_url.includes('/uploads') || log.recording_url.includes('rpdigitalphone.com')
-                              ? log.recording_url 
+                              ? log.recording_url
                               : `/api/smartoperator/play?url=${encodeURIComponent(log.recording_url)}`
-                          } 
+                          }
                           className="h-8 w-48"
                           controlsList="nodownload noplaybackrate"
                         >

@@ -1,0 +1,3 @@
+ALTER TABLE `user_master`
+  ADD COLUMN IF NOT EXISTS `work_email` VARCHAR(255) NULL DEFAULT NULL AFTER `email`;
+

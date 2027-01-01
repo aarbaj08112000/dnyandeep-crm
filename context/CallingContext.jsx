@@ -98,7 +98,8 @@ export function CallingProvider({ children, user }) {
       try {
         const wsBase = mobileBridgeUrl.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://');
         const userRole = String(user?.role || '').toLowerCase() === 'admin' ? 'admin' : 'sales';
-        const ws = new WebSocket(`${wsBase}?role=crm&userId=${encodeURIComponent(String(uid))}&userRole=${encodeURIComponent(userRole)}`);
+        const userName = user?.name || user?.user_name || '';
+        const ws = new WebSocket(`${wsBase}?role=crm&userId=${encodeURIComponent(String(uid))}&userRole=${encodeURIComponent(userRole)}&userName=${encodeURIComponent(userName)}`);
         mobileWsRef.current = ws;
 
         ws.onopen = () => {
@@ -570,6 +571,29 @@ export function CallingProvider({ children, user }) {
     }
   };
   
+  const addCallToActive = (targetNumber, targetLabel = '') => {
+    if (!activeMobileDeviceId || !mobileWsRef.current || mobileWsRef.current.readyState !== WebSocket.OPEN) {
+      showToast('No active bridged call to add to', 'error');
+      return false;
+    }
+    const digits = String(targetNumber || '').replace(/\D/g, '');
+    const cleanNum = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits.length >= 10 ? digits.slice(-10) : digits;
+    if (!cleanNum || cleanNum.length < 10) {
+      showToast('Enter a valid 10-digit phone number', 'error');
+      return false;
+    }
+    mobileWsRef.current.send(
+      JSON.stringify({
+        type: 'ADD_CALL',
+        deviceId: activeMobileDeviceId,
+        simId: selectedMobileSim?.simId || 'default',
+        number: cleanNum,
+      })
+    );
+    showToast(`Dialing ${targetLabel || cleanNum} — tap Merge on phone once answered`, 'info');
+    return true;
+  };
+
   const setDeviceDivertConfig = (deviceId, config) => {
     if (!mobileWsRef.current || mobileWsRef.current.readyState !== WebSocket.OPEN) {
       showToast('Mobile Bridge is not connected', 'error');
@@ -607,6 +631,8 @@ export function CallingProvider({ children, user }) {
       mobileWsStatus,
       mobileDevices,
       poolDevices,
+      activeMobileDeviceId,
+      addCallToActive,
       setDeviceDivertConfig,
       selectedMobileSim,
       setSelectedMobileSim,

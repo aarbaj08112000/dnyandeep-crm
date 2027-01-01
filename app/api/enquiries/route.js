@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { jwtVerify } from 'jose';
 import { logActivity } from '@/lib/activity';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 export const dynamic = 'force-dynamic';
@@ -40,8 +41,11 @@ export async function GET(req) {
 
     // Role-based visibility logic: 
     // - Admin / Super Admin: Can see everything and use filters.
+    // - Manager: Can see their own + assigned salespersons' enquiries.
     // - Sales & others: Strictly restricted to their assigned or added enquiries.
-    if (role === 'admin' || role === 'super_admin') {
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, role);
+
+    if (isAdmin) {
       if (assignedTo === 'only_assigned') {
         sql += ' AND e.assigned_to IS NOT NULL';
       } else if (assignedTo === 'unassigned') {
@@ -50,9 +54,17 @@ export async function GET(req) {
         sql += ' AND e.assigned_to = ?';
         params.push(assignedTo);
       }
+    } else if (userIds.length > 0) {
+      if (assignedTo && userIds.includes(Number(assignedTo))) {
+        sql += ' AND e.assigned_to = ?';
+        params.push(Number(assignedTo));
+      } else {
+        const ph = userIds.map(() => '?').join(',');
+        sql += ` AND (e.assigned_to IN (${ph}) OR e.added_by IN (${ph}))`;
+        params.push(...userIds, ...userIds);
+      }
     } else {
-      sql += ' AND (e.assigned_to = ? OR e.added_by = ?)';
-      params.push(userId, userId);
+      sql += ' AND 1=0';
     }
 
     if (type) {
@@ -84,16 +96,26 @@ export async function GET(req) {
     let countSql = 'SELECT COUNT(*) as total FROM enquiries e WHERE (e.name LIKE ? OR e.mobile_number LIKE ?)';
     const countParams = [`%${search}%`, `%${search}%`];
 
-    if (role === 'admin' || role === 'super_admin') {
+    if (isAdmin) {
       if (assignedTo === 'only_assigned') {
         countSql += ' AND e.assigned_to IS NOT NULL';
+      } else if (assignedTo === 'unassigned') {
+        countSql += ' AND (e.assigned_to IS NULL OR e.assigned_to = 0)';
       } else if (assignedTo) {
         countSql += ' AND e.assigned_to = ?';
         countParams.push(assignedTo);
       }
+    } else if (userIds.length > 0) {
+      if (assignedTo && userIds.includes(Number(assignedTo))) {
+        countSql += ' AND e.assigned_to = ?';
+        countParams.push(Number(assignedTo));
+      } else {
+        const ph = userIds.map(() => '?').join(',');
+        countSql += ` AND (e.assigned_to IN (${ph}) OR e.added_by IN (${ph}))`;
+        countParams.push(...userIds, ...userIds);
+      }
     } else {
-      countSql += ' AND (e.assigned_to = ? OR e.added_by = ?)';
-      countParams.push(userId, userId);
+      countSql += ' AND 1=0';
     }
 
     if (type) {

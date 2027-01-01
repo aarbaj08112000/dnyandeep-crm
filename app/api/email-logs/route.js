@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { jwtVerify } from 'jose';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 export const dynamic = 'force-dynamic';
@@ -12,8 +13,7 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const role = (payload.role || '').toString().toLowerCase().replace(/\s+/g, '_');
-    const isAdmin = role === 'admin' || role === 'super_admin';
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, payload.role);
 
     const { searchParams } = new URL(req.url);
     const period = searchParams.get('period') || 'Total';
@@ -28,8 +28,13 @@ export async function GET(req) {
     const params = [];
 
     if (!isAdmin) {
-      sql += ' AND (el.user_id = ? OR enq.assigned_to = ? OR enq.added_by = ?)';
-      params.push(userId, userId, userId);
+      if (userIds.length > 0) {
+        const ph = userIds.map(() => '?').join(',');
+        sql += ` AND (el.user_id IN (${ph}) OR enq.assigned_to IN (${ph}) OR enq.added_by IN (${ph}))`;
+        params.push(...userIds, ...userIds, ...userIds);
+      } else {
+        sql += ' AND 1=0';
+      }
     }
     
     if (period === 'Today') {

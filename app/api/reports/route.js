@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { jwtVerify } from 'jose';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,10 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const isAdmin = (payload.role || '').toString().toLowerCase() === 'admin';
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, payload.role);
+    const inPh = userIds && userIds.length > 0 ? userIds.map(() => '?').join(',') : '';
+    const scopeClause = (col) => (isAdmin ? '1=1' : inPh ? `${col} IN (${inPh})` : '1=0');
+    const scopeParams = () => (isAdmin || !inPh ? [] : userIds);
 
     const { searchParams } = new URL(req.url);
     const range = searchParams.get('range') || '30d';
@@ -43,14 +47,14 @@ export async function GET(req) {
     const callDate = getDateFilter(range, from, to, 'c.created_at');
     const emailDate = getDateFilter(range, from, to, 'em.sent_at');
 
-    const enqUserClause = isAdmin ? '1=1' : 'e.assigned_to = ?';
-    const enqUserParams = isAdmin ? [] : [userId];
+    const enqUserClause = scopeClause('e.assigned_to');
+    const enqUserParams = scopeParams();
 
-    const callUserClause = isAdmin ? '1=1' : 'c.user_id = ?';
-    const callUserParams = isAdmin ? [] : [userId];
+    const callUserClause = scopeClause('c.user_id');
+    const callUserParams = scopeParams();
 
-    const emailUserClause = isAdmin ? '1=1' : 'em.user_id = ?';
-    const emailUserParams = isAdmin ? [] : [userId];
+    const emailUserClause = scopeClause('em.user_id');
+    const emailUserParams = scopeParams();
 
     // 1. Lead KPIs
     const [[leadKpi]] = await pool.query(
@@ -119,8 +123,8 @@ export async function GET(req) {
     );
 
     // 6. Team / Agent Performance
-    const agentUserFilter = isAdmin ? '1=1' : 'u.user_id = ?';
-    const agentUserParams = isAdmin ? [] : [userId];
+    const agentUserFilter = scopeClause('u.user_id');
+    const agentUserParams = scopeParams();
     const [agentRows] = await pool.query(
       `SELECT
         u.user_id,

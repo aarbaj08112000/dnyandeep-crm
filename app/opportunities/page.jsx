@@ -507,16 +507,6 @@ export default function OpportunitiesPage() {
                           >
                             {formatOpportunityCode(item.opportunity_id, item.added_date, companySettings)}
                           </button>
-                          {item.enquiry_id && (
-                            <button
-                              type="button"
-                              onClick={() => openSourceLeadDrawer(item)}
-                              className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 px-2 py-0.5 rounded-full hover:underline truncate cursor-pointer"
-                              title="Open Source Lead Details"
-                            >
-                              {formatLeadCode(item.enquiry_id, item.enquiry_added_date || item.added_date, companySettings)}
-                            </button>
-                          )}
                         </div>
                         <div className="flex items-center gap-1.5">
                           <span
@@ -722,14 +712,16 @@ export default function OpportunitiesPage() {
                           </button>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewOpp(oppAsEnquiry)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:opacity-80 cursor-pointer"
-                      >
-                        View Details
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                      {item.enquiry_id && (
+                        <button
+                          type="button"
+                          onClick={() => openSourceLeadDrawer(item)}
+                          className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 px-2 py-0.5 rounded-full hover:opacity-85 no-underline hover:no-underline truncate cursor-pointer"
+                          title="Open Source Lead Details"
+                        >
+                          {formatLeadCode(item.enquiry_id, item.enquiry_added_date || item.added_date, companySettings)}
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

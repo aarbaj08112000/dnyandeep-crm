@@ -117,6 +117,10 @@ export default function UserDetailsDrawer({ isOpen, onClose, userId, onEdit }) {
                       <p className="text-sm font-medium text-slate-700 dark:text-slate-200 mt-1">{data.user.email || '-'}</p>
                     </div>
                     <div className="border-b border-slate-100 pb-3">
+                      <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Work Email</label>
+                      <p className="text-sm font-medium text-slate-700 dark:text-slate-200 mt-1">{data.user.work_email || '-'}</p>
+                    </div>
+                    <div className="border-b border-slate-100 pb-3">
                       <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Username</label>
                       <p className="text-sm font-medium text-slate-700 dark:text-slate-200 mt-1">{data.user.name || '-'}</p>
                     </div>
@@ -128,6 +132,12 @@ export default function UserDetailsDrawer({ isOpen, onClose, userId, onEdit }) {
                       <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Group</label>
                       <p className="text-sm font-bold text-rose-500 mt-1 capitalize">{data.user.role || 'User'}</p>
                     </div>
+                    {data.user.manager_name && (
+                      <div className="border-b border-slate-100 pb-3">
+                        <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Reporting Manager</label>
+                        <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-1">{data.user.manager_name}</p>
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-4 mt-6">
                       <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-lg border border-slate-100">
                         <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-1">Added Date</label>

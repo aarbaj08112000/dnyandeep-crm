@@ -7,7 +7,13 @@ export async function GET(req, { params }) {
     const { id } = await params;
     
     // Get basic user info
-    const [userRows] = await pool.query('SELECT user_id, user_name as name, email, mobile, role, status, image, added_date, updated_date, sip_username, sip_password, calling_enabled, daily_report_enabled FROM user_master WHERE user_id = ?', [id]);
+    const [userRows] = await pool.query(
+      `SELECT u.user_id, u.user_name as name, u.email, u.work_email, u.mobile, u.role, u.manager_id, m.user_name as manager_name, u.status, u.image, u.added_date, u.updated_date, u.sip_username, u.sip_password, u.calling_enabled, u.daily_report_enabled
+       FROM user_master u
+       LEFT JOIN user_master m ON u.manager_id = m.user_id
+       WHERE u.user_id = ?`,
+      [id]
+    );
     if (userRows.length === 0) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
@@ -30,7 +36,7 @@ export async function PATCH(req, { params }) {
   try {
     const { id } = await params;
     const body = await req.json();
-    const { name, email, mobile, role, status, image, password, sip_username, sip_password, calling_enabled, daily_report_enabled } = body;
+    const { name, email, work_email, mobile, role, manager_id, status, image, password, sip_username, sip_password, calling_enabled, daily_report_enabled } = body;
 
     const updates = [];
     const values = [];
@@ -42,6 +48,10 @@ export async function PATCH(req, { params }) {
     if (email !== undefined) {
       updates.push('email = ?');
       values.push(email);
+    }
+    if (work_email !== undefined) {
+      updates.push('work_email = ?');
+      values.push(work_email ? String(work_email).trim() : null);
     }
     if (mobile !== undefined) {
       updates.push('mobile = ?');
@@ -57,6 +67,10 @@ export async function PATCH(req, { params }) {
       }
       updates.push('role = ?', 'role_id = ?');
       values.push(role, roleId);
+    }
+    if (manager_id !== undefined) {
+      updates.push('manager_id = ?');
+      values.push(manager_id ? parseInt(manager_id, 10) || null : null);
     }
     if (status !== undefined) {
       const normalizedStatus =

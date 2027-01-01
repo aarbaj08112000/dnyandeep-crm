@@ -3,6 +3,7 @@ import { pool } from '@/lib/db';
 import { jwtVerify } from 'jose';
 import { logActivity } from '@/lib/activity';
 import { formatLeadCode, formatOpportunityCode } from '@/lib/utils';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,9 @@ export async function GET(req) {
     let whereSql = 'WHERE (o.name LIKE ? OR o.mobile_number LIKE ?)';
     const params = [`%${search}%`, `%${search}%`];
 
-    if (role === 'admin' || role === 'super_admin') {
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, role);
+
+    if (isAdmin) {
       if (assignedTo === 'only_assigned') {
         whereSql += ' AND o.assigned_to IS NOT NULL';
       } else if (assignedTo === 'unassigned') {
@@ -41,9 +44,17 @@ export async function GET(req) {
         whereSql += ' AND o.assigned_to = ?';
         params.push(assignedTo);
       }
+    } else if (userIds.length > 0) {
+      if (assignedTo && userIds.includes(Number(assignedTo))) {
+        whereSql += ' AND o.assigned_to = ?';
+        params.push(Number(assignedTo));
+      } else {
+        const ph = userIds.map(() => '?').join(',');
+        whereSql += ` AND (o.assigned_to IN (${ph}) OR o.added_by IN (${ph}))`;
+        params.push(...userIds, ...userIds);
+      }
     } else {
-      whereSql += ' AND (o.assigned_to = ? OR o.added_by = ?)';
-      params.push(userId, userId);
+      whereSql += ' AND 1=0';
     }
 
     if (type) {

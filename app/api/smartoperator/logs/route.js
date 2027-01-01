@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { jwtVerify } from 'jose';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 
@@ -9,12 +10,14 @@ export async function GET(request) {
     const token = request.cookies.get('token')?.value;
     let userId = null;
     let isAdmin = false;
+    let visibleUserIds = [];
     if (token) {
       try {
         const { payload } = await jwtVerify(token, JWT_SECRET);
         userId = payload.userId;
-        const normRole = String(payload.role || '').toLowerCase().replace(/\s+/g, '_');
-        isAdmin = normRole === 'admin' || normRole === 'super_admin';
+        const vis = await getVisibleUserIds(userId, payload.role);
+        isAdmin = vis.isAdmin;
+        visibleUserIds = vis.userIds || [];
       } catch {}
     }
 
@@ -66,8 +69,13 @@ export async function GET(request) {
     }
 
     if (userId && !isAdmin) {
-      whereClause += ` AND (c.user_id = ? OR e.assigned_to = ? OR e.added_by = ?)`;
-      queryParams.push(userId, userId, userId);
+      if (visibleUserIds.length > 0) {
+        const ph = visibleUserIds.map(() => '?').join(',');
+        whereClause += ` AND (c.user_id IN (${ph}) OR e.assigned_to IN (${ph}) OR e.added_by IN (${ph}))`;
+        queryParams.push(...visibleUserIds, ...visibleUserIds, ...visibleUserIds);
+      } else {
+        whereClause += ' AND 1=0';
+      }
     }
 
     const countQuery = `

@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useCalling } from '@/context/CallingContext';
-import { Phone, PhoneOff, Mic, MicOff, X, Minimize2, Maximize2, Loader2, PhoneIncoming, PhoneCall } from 'lucide-react';
+import { Phone, PhoneOff, Mic, MicOff, X, Minimize2, Loader2, PhoneIncoming, PhoneCall, UserPlus } from 'lucide-react';
 
 export default function CallDialer() {
   const { 
@@ -13,6 +13,9 @@ export default function CallDialer() {
     currentCallerName,
     callDuration, 
     isMuted,
+    poolDevices,
+    activeMobileDeviceId,
+    addCallToActive,
     setDialerVisible, 
     setDialerMinimized, 
     hangUp, 
@@ -20,6 +23,24 @@ export default function CallDialer() {
     rejectCall,
     toggleMute 
   } = useCalling();
+
+  const [addCallOpen, setAddCallOpen] = useState(false);
+  const [selectedPoolId, setSelectedPoolId] = useState('');
+  const [customAddNumber, setCustomAddNumber] = useState('');
+
+  const availableContacts = (poolDevices || []).filter(
+    (d) => d.deviceId !== activeMobileDeviceId && d.phoneNumber
+  );
+
+  const handleAddCall = () => {
+    const picked = availableContacts.find((d) => d.deviceId === selectedPoolId);
+    const num = picked ? picked.phoneNumber : customAddNumber;
+    const label = picked ? `${picked.userName || picked.deviceName} (${picked.phoneNumber})` : customAddNumber;
+    if (addCallToActive(num, label)) {
+      setAddCallOpen(false);
+      setCustomAddNumber('');
+    }
+  };
 
   if (!dialerVisible) return null;
 
@@ -86,10 +107,11 @@ export default function CallDialer() {
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-5">
             <button 
               onClick={toggleMute}
               disabled={callState !== 'connected'}
+              title={isMuted ? 'Unmute' : 'Mute'}
               className={`p-4 rounded-full transition-colors ${
                 callState !== 'connected' ? 'bg-gray-100 text-gray-400' : 
                 isMuted ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -98,15 +120,72 @@ export default function CallDialer() {
               {isMuted ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
             </button>
 
+            {activeMobileDeviceId && (
+              <button
+                onClick={() => setAddCallOpen((v) => !v)}
+                disabled={callState !== 'connected'}
+                title="Add Connected Number to Call"
+                className={`p-4 rounded-full transition-colors ${
+                  callState !== 'connected'
+                    ? 'bg-gray-100 text-gray-400'
+                    : addCallOpen
+                      ? 'bg-indigo-100 text-indigo-600'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                <UserPlus className="w-6 h-6" />
+              </button>
+            )}
+
             <button 
               onClick={hangUp}
               disabled={callState === 'idle'}
+              title="Hang Up"
               className={`p-4 rounded-full transition-colors ${
                 callState === 'idle' ? 'bg-gray-100 text-gray-400' : 'bg-red-500 text-white hover:bg-red-600 shadow-md shadow-red-200'
               }`}
             >
               <PhoneOff className="w-6 h-6" />
             </button>
+          </div>
+        )}
+
+        {addCallOpen && callState === 'connected' && activeMobileDeviceId && (
+          <div className="mt-4 w-full pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Add Connected CRM Number to Call
+            </p>
+            <select
+              value={selectedPoolId}
+              onChange={(e) => setSelectedPoolId(e.target.value)}
+              className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
+            >
+              <option value="">-- Select CRM Connected Number --</option>
+              {availableContacts.map((d) => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.userName || d.deviceName} — {d.phoneNumber} ({d.callState})
+                </option>
+              ))}
+            </select>
+            {!selectedPoolId && (
+              <input
+                type="text"
+                value={customAddNumber}
+                onChange={(e) => setCustomAddNumber(e.target.value)}
+                placeholder="Or enter 10-digit number..."
+                className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
+              />
+            )}
+            <button
+              type="button"
+              onClick={handleAddCall}
+              className="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+            >
+              Add to Call
+            </button>
+            <p className="text-[10px] text-slate-400 text-center">
+              Customer goes on hold while dialing — tap Merge on phone once answered.
+            </p>
           </div>
         )}
       </div>

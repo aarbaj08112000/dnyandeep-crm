@@ -27,7 +27,8 @@ function normalizePhone(val) {
 
 export default function WhatsAppWebApiMessenger() {
   const { user, permissions, companySettings } = useApp();
-  const isAdmin = user?.role === 'admin';
+  const normRole = String(user?.role || '').toLowerCase().replace(/\s+/g, '_');
+  const isAdmin = normRole === 'admin' || normRole === 'super_admin';
   const hasGatewayAccess =
     isAdmin ||
     !permissions ||
@@ -1159,7 +1160,7 @@ export default function WhatsAppWebApiMessenger() {
                       Group Settings
                     </button>
                   )}
-                  {(user?.role === 'admin' || user?.role === 'manager') && activeContact.addedByName && (
+                  {(isAdmin || normRole === 'manager') && activeContact.addedByName && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

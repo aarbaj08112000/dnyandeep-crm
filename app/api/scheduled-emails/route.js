@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { jwtVerify } from 'jose';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 
@@ -34,8 +35,7 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const period = searchParams.get('period') || 'Total';
 
-    const userRole = (permissions[0].role || '').toString().toLowerCase().replace(/\s+/g, '_');
-    const isAdmin = userRole === 'admin' || userRole === 'super_admin';
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, permissions[0].role);
     let emailsQuery = `SELECT se.*, u.user_name as created_by_name, e.name as lead_name
        FROM scheduled_emails se
        LEFT JOIN user_master u ON se.created_by = u.user_id
@@ -44,8 +44,13 @@ export async function GET(req) {
     
     const queryParams = [];
     if (!isAdmin) {
-      emailsQuery += ` AND (se.created_by = ? OR e.assigned_to = ? OR e.added_by = ?)`;
-      queryParams.push(userId, userId, userId);
+      if (userIds.length > 0) {
+        const ph = userIds.map(() => '?').join(',');
+        emailsQuery += ` AND (se.created_by IN (${ph}) OR e.assigned_to IN (${ph}) OR e.added_by IN (${ph}))`;
+        queryParams.push(...userIds, ...userIds, ...userIds);
+      } else {
+        emailsQuery += ' AND 1=0';
+      }
     }
     
     if (period === 'Today') {

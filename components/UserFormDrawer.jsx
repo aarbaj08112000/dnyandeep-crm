@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { X, Upload, Save, Loader2, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useApp } from '@/context/AppContext';
+import { useCalling } from '@/context/CallingContext';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 
@@ -15,18 +16,22 @@ function normalizePhoneForInput(raw) {
 
 export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
   const { showToast, user: currentUser } = useApp();
+  const { virtualCallingEnabled } = useCalling();
   const isSuperAdmin = (currentUser?.role || '').toLowerCase().replace(/\s+/g, '_') === 'super_admin';
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [managers, setManagers] = useState([]);
   const fileInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    work_email: '',
     username: '',
     mobile: '',
     password: '',
     role: 'user',
+    manager_id: '',
     status: 1,
     image: '',
     emailVerified: false,
@@ -39,14 +44,27 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
   const [preview, setPreview] = useState(null);
 
   useEffect(() => {
+    if (!isOpen) return;
+    fetch('/api/users')
+      .then((r) => r.json())
+      .then((d) => {
+        const list = Array.isArray(d.users) ? d.users : [];
+        setManagers(list.filter((u) => String(u.role || '').toLowerCase() === 'manager'));
+      })
+      .catch(() => {});
+  }, [isOpen]);
+
+  useEffect(() => {
     if (user) {
       setFormData({
         name: user.name || '',
         email: user.email || '',
+        work_email: user.work_email || '',
         username: user.name || '', // Using name as username based on screenshot
         mobile: normalizePhoneForInput(user.mobile),
         password: '', // don't pre-fill password usually
         role: user.role || 'user',
+        manager_id: user.manager_id ? String(user.manager_id) : '',
         status:
           user.status === 0 || user.status === '0' || user.status === false || String(user.status || '').toLowerCase() === 'inactive'
             ? 0
@@ -61,7 +79,7 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
       setPreview(user.image || null);
     } else {
       setFormData({
-        name: '', email: '', username: '', mobile: '', password: '', role: 'user', status: 1, image: '', emailVerified: false, sip_username: '', sip_password: '', calling_enabled: false, daily_report_enabled: false
+        name: '', email: '', work_email: '', username: '', mobile: '', password: '', role: 'user', manager_id: '', status: 1, image: '', emailVerified: false, sip_username: '', sip_password: '', calling_enabled: false, daily_report_enabled: false
       });
       setPreview(null);
     }
@@ -180,6 +198,10 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
                 <input required type="email" placeholder="Enter Email" className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
               </div>
               <div>
+                <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase mb-1">Work Email</label>
+                <input type="email" placeholder="Enter Work Email (Optional)" className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm" value={formData.work_email} onChange={e => setFormData({...formData, work_email: e.target.value})} />
+              </div>
+              <div>
                 <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase mb-1">Username <span className="text-rose-500">*</span></label>
                 <input required type="text" placeholder="Enter Username" className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm" value={formData.username} onChange={e => setFormData({...formData, username: e.target.value})} />
               </div>
@@ -230,16 +252,18 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase mb-1">SIP Username / Ext</label>
-                  <input type="text" placeholder="e.g. 08485835691" className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm" value={formData.sip_username} onChange={e => setFormData({...formData, sip_username: e.target.value})} />
+              {virtualCallingEnabled && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase mb-1">SIP Username / Ext</label>
+                    <input type="text" placeholder="e.g. 08485835691" className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm" value={formData.sip_username} onChange={e => setFormData({...formData, sip_username: e.target.value})} />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase mb-1">SIP Password / Token</label>
+                    <input type="text" placeholder="Enter SIP Token" className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm" value={formData.sip_password} onChange={e => setFormData({...formData, sip_password: e.target.value})} />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase mb-1">SIP Password / Token</label>
-                  <input type="text" placeholder="Enter SIP Token" className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm" value={formData.sip_password} onChange={e => setFormData({...formData, sip_password: e.target.value})} />
-                </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -262,6 +286,26 @@ export default function UserFormDrawer({ isOpen, onClose, user, onSaved }) {
                   </select>
                 </div>
               </div>
+
+              {String(formData.role || '').toLowerCase() === 'sales' && (
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase mb-1">Assign Manager</label>
+                  <select
+                    className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                    value={formData.manager_id}
+                    onChange={(e) => setFormData({ ...formData, manager_id: e.target.value })}
+                  >
+                    <option value="">No Manager Assigned</option>
+                    {managers
+                      .filter((m) => !user || m.user_id !== user.user_id)
+                      .map((m) => (
+                        <option key={m.user_id} value={String(m.user_id)}>
+                          {m.name} ({m.email})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
 
               <div className="flex items-center justify-between pt-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">Email Verified</label>

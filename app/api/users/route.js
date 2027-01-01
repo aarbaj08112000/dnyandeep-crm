@@ -27,9 +27,12 @@ export async function GET(req) {
     const isSuperAdmin = await isCallerSuperAdmin(req);
     const whereClause = isSuperAdmin
       ? ''
-      : "WHERE LOWER(REPLACE(COALESCE(role, ''), ' ', '_')) != 'super_admin'";
+      : "WHERE LOWER(REPLACE(COALESCE(u.role, ''), ' ', '_')) != 'super_admin'";
     const [rows] = await pool.query(
-      `SELECT user_id, user_name as name, email, mobile, role, status, image, is_synced, sip_username, sip_password, calling_enabled, daily_report_enabled FROM user_master ${whereClause}`
+      `SELECT u.user_id, u.user_name as name, u.email, u.work_email, u.mobile, u.role, u.manager_id, m.user_name as manager_name, u.status, u.image, u.is_synced, u.sip_username, u.sip_password, u.calling_enabled, u.daily_report_enabled
+       FROM user_master u
+       LEFT JOIN user_master m ON u.manager_id = m.user_id
+       ${whereClause}`
     );
     return NextResponse.json({ users: rows });
   } catch (err) {
@@ -41,7 +44,7 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { name, email, mobile, password, role, image, status, sip_username, sip_password, calling_enabled, daily_report_enabled } = body;
+    const { name, email, work_email, mobile, password, role, manager_id, image, status, sip_username, sip_password, calling_enabled, daily_report_enabled } = body;
     if (String(role || '').toLowerCase().replace(/\s+/g, '_') === 'super_admin') {
       const isSuperAdmin = await isCallerSuperAdmin(req);
       if (!isSuperAdmin) {
@@ -56,9 +59,10 @@ export async function POST(req) {
       }
     }
 
+    const managerIdVal = manager_id ? parseInt(manager_id, 10) || null : null;
     const [result] = await pool.query(
-      'INSERT INTO user_master (user_name, email, mobile, password, role, role_id, status, image, sip_username, sip_password, calling_enabled, daily_report_enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [name, email, mobile, password, role || 'user', roleId, status !== undefined ? status : 1, image || null, sip_username || null, sip_password || null, calling_enabled ? 1 : 0, daily_report_enabled ? 1 : 0]
+      'INSERT INTO user_master (user_name, email, work_email, mobile, password, role, role_id, manager_id, status, image, sip_username, sip_password, calling_enabled, daily_report_enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [name, email, work_email ? String(work_email).trim() : null, mobile, password, role || 'user', roleId, managerIdVal, status !== undefined ? status : 1, image || null, sip_username || null, sip_password || null, calling_enabled ? 1 : 0, daily_report_enabled ? 1 : 0]
     );
 
     await logActivity({

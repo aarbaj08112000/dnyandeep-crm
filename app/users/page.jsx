@@ -13,6 +13,7 @@ import {
   UserPen,
   RefreshCw,
   Mail,
+  Briefcase,
   Phone,
   LayoutGrid,
   List,
@@ -20,6 +21,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { useCalling } from '@/context/CallingContext';
 import { cn } from '@/lib/utils';
 import UserFormDrawer from '@/components/UserFormDrawer';
 import ChangePasswordModal from '@/components/ChangePasswordModal';
@@ -52,6 +54,7 @@ export default function UsersPage() {
   const [viewingUserId, setViewingUserId] = useState(null);
 
   const { showLoader, showToast, user: currentUser, permissions } = useApp();
+  const { virtualCallingEnabled } = useCalling();
   const normalizedRole = String(currentUser?.role || '').toLowerCase().replace(/\s+/g, '_');
   const isAdmin = normalizedRole === 'admin' || normalizedRole === 'super_admin';
   const userPerm = permissions?.find((p) => p.menu_path === '/users' || p.menu_name === 'Users');
@@ -135,6 +138,7 @@ export default function UsersPage() {
       return (
         String(u.name || '').toLowerCase().includes(q) ||
         String(u.email || '').toLowerCase().includes(q) ||
+        String(u.work_email || '').toLowerCase().includes(q) ||
         String(u.mobile || '').toLowerCase().includes(q) ||
         String(u.role || '').toLowerCase().includes(q)
       );
@@ -325,9 +329,17 @@ export default function UsersPage() {
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="relative">
-                      <div className="w-11 h-11 rounded-full bg-blue-50 dark:bg-blue-900/30 text-[var(--color-blue-600)] font-bold text-sm flex items-center justify-center shrink-0">
-                        {getInitials(u.name)}
-                      </div>
+                      {u.image ? (
+                        <img
+                          src={u.image}
+                          alt={u.name || 'User'}
+                          className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-11 h-11 rounded-full bg-blue-50 dark:bg-blue-900/30 text-[var(--color-blue-600)] font-bold text-sm flex items-center justify-center shrink-0">
+                          {getInitials(u.name)}
+                        </div>
+                      )}
                       <span
                         className={cn(
                           'absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900',
@@ -390,16 +402,18 @@ export default function UsersPage() {
                               >
                                 <KeyRound className="w-3.5 h-3.5" /> Change Password
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  handleSyncUser(u.user_id);
-                                  setActiveDropdown(null);
-                                }}
-                                className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700"
-                              >
-                                <RefreshCw className="w-3.5 h-3.5" /> Sync Telephony
-                              </button>
+                              {virtualCallingEnabled && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleSyncUser(u.user_id);
+                                    setActiveDropdown(null);
+                                  }}
+                                  className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700"
+                                >
+                                  <RefreshCw className="w-3.5 h-3.5" /> Sync Telephony
+                                </button>
+                              )}
                             </div>
                           )}
                         </div>
@@ -426,10 +440,23 @@ export default function UsersPage() {
                       <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">{u.email || '—'}</span>
                     </div>
+                    {u.work_email && (
+                      <div className="flex items-center gap-2 truncate" title={`Work Email: ${u.work_email}`}>
+                        <Briefcase className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                        <span className="truncate text-slate-500 dark:text-slate-400">
+                          {u.work_email}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex items-center gap-2">
                       <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{u.mobile || '—'}</span>
                     </div>
+                    {u.manager_name && (
+                      <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                        Manager: {u.manager_name}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -462,6 +489,7 @@ export default function UsersPage() {
                   <th className="px-5 py-3">User</th>
                   <th className="px-4 py-3">Role</th>
                   <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Work Email</th>
                   <th className="px-4 py-3">Phone</th>
                   <th className="px-4 py-3">Status</th>
                   {canUpdateUsers && <th className="px-5 py-3 text-right">Action</th>}
@@ -473,10 +501,37 @@ export default function UsersPage() {
                   return (
                     <tr key={u.user_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                       <td className="px-5 py-3 font-semibold text-slate-900 dark:text-white">
-                        {u.name}
+                        <div className="flex items-center gap-2.5">
+                          {u.image ? (
+                            <img
+                              src={u.image}
+                              alt={u.name || 'User'}
+                              className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-900/30 text-[var(--color-blue-600)] font-bold text-[11px] flex items-center justify-center shrink-0">
+                              {getInitials(u.name)}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openManage(u)}
+                            className="hover:text-[var(--color-blue-600)] hover:underline cursor-pointer text-left"
+                          >
+                            {u.name}
+                          </button>
+                        </div>
                       </td>
-                      <td className="px-4 py-3 capitalize">{u.role}</td>
+                      <td className="px-4 py-3 capitalize">
+                        <div>{u.role}</div>
+                        {u.manager_name && (
+                          <div className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                            Mgr: {u.manager_name}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-slate-500">{u.email}</td>
+                      <td className="px-4 py-3 text-slate-500">{u.work_email || '—'}</td>
                       <td className="px-4 py-3 text-slate-500">{u.mobile || '—'}</td>
                       <td className="px-4 py-3">
                         <span
@@ -515,14 +570,16 @@ export default function UsersPage() {
                             >
                               <KeyRound className="w-4 h-4" />
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => handleSyncUser(u.user_id)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 transition"
-                              title="Sync Telephony"
-                            >
-                              <RefreshCw className="w-4 h-4" />
-                            </button>
+                            {virtualCallingEnabled && (
+                              <button
+                                type="button"
+                                onClick={() => handleSyncUser(u.user_id)}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 transition"
+                                title="Sync Telephony"
+                              >
+                                <RefreshCw className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       )}

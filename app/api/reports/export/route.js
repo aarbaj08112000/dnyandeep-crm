@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { pool } from '@/lib/db';
 import { jwtVerify } from 'jose';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 export const dynamic = 'force-dynamic';
@@ -109,7 +110,10 @@ export async function GET(req) {
 
     const { payload } = await jwtVerify(token, JWT_SECRET);
     const userId = payload.userId;
-    const isAdmin = (payload.role || '').toString().toLowerCase() === 'admin';
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, payload.role);
+    const inPh = userIds && userIds.length > 0 ? userIds.map(() => '?').join(',') : '';
+    const scopeClause = (col) => (isAdmin ? '1=1' : inPh ? `${col} IN (${inPh})` : '1=0');
+    const scopeParams = () => (isAdmin || !inPh ? [] : userIds);
 
     const { searchParams } = new URL(req.url);
     const range = searchParams.get('range') || '30d';
@@ -134,8 +138,8 @@ export async function GET(req) {
       });
     } catch {}
 
-    const agentUserFilter = isAdmin ? '1=1' : 'u.user_id = ?';
-    const agentUserParams = isAdmin ? [] : [userId];
+    const agentUserFilter = scopeClause('u.user_id');
+    const agentUserParams = scopeParams();
     const [agentRows] = await pool.query(
       `SELECT
         u.user_id,
@@ -161,7 +165,7 @@ export async function GET(req) {
       ]
     );
 
-    const callUserClause = isAdmin ? '1=1' : 'c.user_id = ?';
+    const callUserClause = scopeClause('c.user_id');
     const [callRows] = await pool.query(
       `SELECT c.*, u.user_name, u.mobile AS user_mobile, e.name AS lead_name, e.contact_person AS lead_contact_name, e.added_date AS lead_added_date, ac.title AS contact_name
        FROM call_logs c
@@ -171,10 +175,10 @@ export async function GET(req) {
        WHERE ${callDate.clause} AND ${callUserClause}
        ORDER BY c.created_at DESC, c.id DESC
        LIMIT 1000`,
-      [...callDate.params, ...(isAdmin ? [] : [userId])]
+      [...callDate.params, ...scopeParams()]
     ).catch((err) => { console.error('Reports export callRows error:', err.message); return [[]]; });
 
-    const actUserClause = isAdmin ? '1=1' : 'a.user_id = ?';
+    const actUserClause = scopeClause('a.user_id');
     const [followupRows] = await pool.query(
       `SELECT a.action, a.module, a.description, a.created_at, u.user_name, e.name AS lead_name
        FROM activity_logs a
@@ -183,10 +187,10 @@ export async function GET(req) {
        WHERE ${actDate.clause} AND ${actUserClause}
        ORDER BY a.created_at DESC
        LIMIT 1000`,
-      [...actDate.params, ...(isAdmin ? [] : [userId])]
+      [...actDate.params, ...scopeParams()]
     ).catch(() => [[]]);
 
-    const emailUserClause = isAdmin ? '1=1' : 'em.user_id = ?';
+    const emailUserClause = scopeClause('em.user_id');
     const [emailRows] = await pool.query(
       `SELECT em.recipient_email, em.subject, em.sent_at, u.user_name, e.name AS lead_name
        FROM email_logs em
@@ -196,7 +200,7 @@ export async function GET(req) {
          AND LOWER(COALESCE(em.direction, 'outbound')) NOT IN ('received', 'inbound', 'in')
        ORDER BY em.sent_at DESC
        LIMIT 1000`,
-      [...emailDate.params, ...(isAdmin ? [] : [userId])]
+      [...emailDate.params, ...scopeParams()]
     ).catch(() => [[]]);
 
     const wb = new ExcelJS.Workbook();

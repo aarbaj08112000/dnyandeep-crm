@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { jwtVerify } from 'jose';
+import { getVisibleUserIds } from '@/lib/visibility';
 
 const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
 export const dynamic = 'force-dynamic';
@@ -29,9 +30,15 @@ export async function GET(req) {
     let whereSql = 'WHERE 1=1';
     const params = [];
 
-    if (!['admin', 'super_admin'].includes(role)) {
-      whereSql += ' AND (o.assigned_to = ? OR o.added_by = ?)';
-      params.push(userId, userId);
+    const { isAdmin, userIds } = await getVisibleUserIds(userId, role);
+    if (!isAdmin) {
+      if (userIds.length > 0) {
+        const ph = userIds.map(() => '?').join(',');
+        whereSql += ` AND (o.assigned_to IN (${ph}) OR o.added_by IN (${ph}))`;
+        params.push(...userIds, ...userIds);
+      } else {
+        whereSql += ' AND 1=0';
+      }
     }
 
     if (startDate && endDate) {
