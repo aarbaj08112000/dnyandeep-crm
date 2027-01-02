@@ -4,6 +4,26 @@ import { pool } from '@/lib/db';
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
+    const userIdsParam = searchParams.get('userIds') || '';
+    if (userIdsParam) {
+      const ids = userIdsParam
+        .split(',')
+        .map((x) => parseInt(x.trim(), 10))
+        .filter((n) => Number.isFinite(n) && n > 0);
+      if (ids.length === 0) return NextResponse.json({ users: {} });
+      const [uRows] = await pool.query(
+        `SELECT user_id, user_name, mobile FROM user_master WHERE user_id IN (${ids.map(() => '?').join(',')})`,
+        ids
+      );
+      const users = {};
+      for (const r of uRows) {
+        const digits = String(r.mobile || '').replace(/\D/g, '');
+        const cleanMob = digits.length >= 10 ? digits.slice(-10) : '';
+        users[String(r.user_id)] = { name: r.user_name || '', mobile: cleanMob };
+      }
+      return NextResponse.json({ users });
+    }
+
     const rawNumber = searchParams.get('number') || '';
     const clean = rawNumber.replace(/\D/g, '').slice(-10);
     if (clean.length < 7) {

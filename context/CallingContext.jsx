@@ -194,6 +194,8 @@ export function CallingProvider({ children, user }) {
               });
             } else if (msg.type === 'FAILOVER_USED') {
               showToast(msg.message, 'info');
+            } else if (msg.type === 'ADD_CALL_STATUS') {
+              showToast(msg.message, msg.ok ? 'success' : 'error');
             } else if (msg.type === 'ERROR') {
               showToast(msg.message, 'error');
             }

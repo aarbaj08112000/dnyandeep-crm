@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCalling } from '@/context/CallingContext';
 import { Phone, PhoneOff, Mic, MicOff, X, Minimize2, Loader2, PhoneIncoming, PhoneCall, UserPlus } from 'lucide-react';
 
@@ -27,15 +27,38 @@ export default function CallDialer() {
   const [addCallOpen, setAddCallOpen] = useState(false);
   const [selectedPoolId, setSelectedPoolId] = useState('');
   const [customAddNumber, setCustomAddNumber] = useState('');
+  const [userFallbacks, setUserFallbacks] = useState({});
 
-  const availableContacts = (poolDevices || []).filter(
-    (d) => d.deviceId !== activeMobileDeviceId && d.phoneNumber
-  );
+  const availableContacts = (poolDevices || [])
+    .filter((d) => d.deviceId !== activeMobileDeviceId)
+    .map((d) => {
+      const fb = userFallbacks[String(d.userId)] || {};
+      return {
+        ...d,
+        userName: d.userName || fb.name || d.deviceName,
+        phoneNumber: d.phoneNumber || fb.mobile || '',
+      };
+    });
+
+  useEffect(() => {
+    if (!addCallOpen || !poolDevices?.length) return;
+    const ids = poolDevices.map((d) => d.userId).filter(Boolean).join(',');
+    if (!ids) return;
+    fetch(`/api/mobile-bridge/lookup?userIds=${encodeURIComponent(ids)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.users) setUserFallbacks(d.users);
+      })
+      .catch(() => {});
+  }, [addCallOpen, poolDevices]);
+
+  const pickedContact = availableContacts.find((d) => d.deviceId === selectedPoolId);
 
   const handleAddCall = () => {
-    const picked = availableContacts.find((d) => d.deviceId === selectedPoolId);
-    const num = picked ? picked.phoneNumber : customAddNumber;
-    const label = picked ? `${picked.userName || picked.deviceName} (${picked.phoneNumber})` : customAddNumber;
+    const num = pickedContact?.phoneNumber ? pickedContact.phoneNumber : customAddNumber;
+    const label = pickedContact
+      ? `${pickedContact.userName || pickedContact.deviceName} (${num})`
+      : customAddNumber;
     if (addCallToActive(num, label)) {
       setAddCallOpen(false);
       setCustomAddNumber('');
@@ -160,19 +183,19 @@ export default function CallDialer() {
               onChange={(e) => setSelectedPoolId(e.target.value)}
               className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
             >
-              <option value="">-- Select CRM Connected Number --</option>
+              <option value="">-- Select CRM Connected Number ({availableContacts.length} online) --</option>
               {availableContacts.map((d) => (
                 <option key={d.deviceId} value={d.deviceId}>
-                  {d.userName || d.deviceName} — {d.phoneNumber} ({d.callState})
+                  {d.userName || d.deviceName} — {d.phoneNumber || 'No SIM #'} ({d.callState})
                 </option>
               ))}
             </select>
-            {!selectedPoolId && (
+            {(!selectedPoolId || !pickedContact?.phoneNumber) && (
               <input
                 type="text"
                 value={customAddNumber}
                 onChange={(e) => setCustomAddNumber(e.target.value)}
-                placeholder="Or enter 10-digit number..."
+                placeholder="Enter 10-digit number..."
                 className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
               />
             )}
